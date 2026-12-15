@@ -8,7 +8,27 @@ using System.Windows.Controls;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Linq;
+using System.Windows.Threading;
 class UiTest {
+    static void CheckOpening(App app){
+        var workspace=(Grid)app.Win.FindName("Workspace");
+        app.AnimateOpening();
+        var scale=(ScaleTransform)((Border)app.Win.FindName("Logo")).RenderTransform;
+        var frame=new DispatcherFrame();
+        var timer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(100)};
+        var watch=System.Diagnostics.Stopwatch.StartNew();
+        bool intermediate=false;
+        timer.Tick+=(s,e)=>{
+            if(workspace.Opacity>0.08 && workspace.Opacity<1 && scale.ScaleX<1 && scale.ScaleX>0.65)
+                intermediate=true;
+            if(watch.ElapsedMilliseconds>=1650){timer.Stop();frame.Continue=false;}
+        };
+        timer.Start();
+        Dispatcher.PushFrame(frame);
+        if(!intermediate || workspace.Opacity!=1 || scale.ScaleX!=1 || scale.ScaleY!=1)
+            throw new Exception("Startup animation did not settle");
+        Console.WriteLine("OK startup animation");
+    }
     [DllImport("winmm.dll")]static extern int waveOutGetVolume(IntPtr handle,out uint packed);
     static void CheckVolume(App app,int expected){
         const BindingFlags flags=BindingFlags.NonPublic|BindingFlags.Instance;
@@ -33,8 +53,11 @@ class UiTest {
             Options.Russian=args.Length>0 && args[0]=="ru";
             Options.UseProxy=false;
             var app=new App();
-            if((string)((Button)app.Win.FindName("Load")).Content!=(Options.Russian?"Загрузить":"Load"))throw new Exception("Localization failed");
+            if((string)((Button)app.Win.FindName("Load")).Content!=(Options.Russian?"Найти":"Find") ||
+               ((TextBlock)app.Win.FindName("BrowseCaption")).Text!=(Options.Russian?"Открыть файл":"Open file"))
+                throw new Exception("Localization failed");
             Render(app,"initial.png",780,553);
+            CheckOpening(app);
             var track=Audio.Open(Path.Combine(Audio.Tools,"Neon Loop.wav"),true,CancellationToken.None,Console.WriteLine);
             try{
                 app.Install(track);app.Wave.A=2000;app.Wave.B=6000;app.OnSelection();

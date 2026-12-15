@@ -7,6 +7,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Markup;
 using System.Windows.Threading;
 using System.Windows.Shell;
@@ -15,7 +16,7 @@ using System.Text.RegularExpressions;
 using Microsoft.Win32;
 
 [assembly:AssemblyTitle("SampleGrab")]
-[assembly:AssemblyVersion("1.3.0.0")]
+[assembly:AssemblyVersion("1.3.1.0")]
 class App {
     public Window Win;
     public Wave Wave=new Wave();
@@ -52,6 +53,7 @@ class App {
     public App(){
         using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("Main.xaml"))
             Win=(Window)XamlReader.Parse(Lang.Xaml(stream));
+        Win.Loaded+=OnFirstLoad;
         WindowChrome.SetWindowChrome(Win,new WindowChrome{CaptionHeight=0,ResizeBorderThickness=new Thickness(5),GlassFrameThickness=new Thickness(0),CornerRadius=new CornerRadius(0)});
         start=Get<TextBox>("Start");end=Get<TextBox>("End");url=Get<TextBox>("Url");status=Label("Status");drag=Get<Border>("Drag");
         volume=Get<Slider>("Volume");
@@ -138,6 +140,26 @@ class App {
         Win.Activated+=(s,e)=>{if(job==null)ShowProxy(WinProxy.Read());};
         Refresh();Notify(Lang.T("Откройте один трек или видео, которое разрешено скачивать."));
     }
+    void OnFirstLoad(object sender,RoutedEventArgs e){
+        Win.Loaded-=OnFirstLoad;
+        if(!SystemParameters.ClientAreaAnimation)return;
+        AnimateOpening();
+    }
+    internal void AnimateOpening(){
+        // Keep the window chrome and hit targets in place during the entrance.
+        var workspace=Get<Grid>("Workspace");
+        var logo=Get<Border>("Logo");
+        var scale=new ScaleTransform();
+        logo.RenderTransform=scale;
+        var duration=new Duration(TimeSpan.FromMilliseconds(1500));
+        var fade=new DoubleAnimation(0.08,1,duration){
+            EasingFunction=new CubicEase{EasingMode=EasingMode.EaseOut},FillBehavior=FillBehavior.Stop};
+        var grow=new DoubleAnimation(0.65,1,duration){
+            EasingFunction=new QuarticEase{EasingMode=EasingMode.EaseOut},FillBehavior=FillBehavior.Stop};
+        workspace.BeginAnimation(UIElement.OpacityProperty,fade);
+        scale.BeginAnimation(ScaleTransform.ScaleXProperty,grow);
+        scale.BeginAnimation(ScaleTransform.ScaleYProperty,grow);
+    }
     void ShowProxy(WinProxy proxy){
         Label("Network").Text=proxy.Label;
         Label("Network").Cursor=Cursors.Hand;
@@ -170,7 +192,8 @@ class App {
         Get<FrameworkElement>("Intro").Visibility=Track==null&&idle?Visibility.Visible:Visibility.Collapsed;
         Get<FrameworkElement>("Loading").Visibility=!idle&&!exporting?Visibility.Visible:Visibility.Collapsed;
         Get<FrameworkElement>("WaveHost").Opacity=idle||exporting?1:.14;
-        Btn("Load").Content=idle?Lang.T("Загрузить"):Lang.T("Отмена");
+        Btn("Load").Content=idle?Lang.T("Найти"):Lang.T("Отмена");
+        Btn("Load").ToolTip=idle?Lang.T("Загрузить аудио по ссылке YouTube или SoundCloud"):Lang.T("Отменить операцию");
         Btn("Loop").Background=loop?active:normal;Btn("Loop").Foreground=loop?accent:soft;
         foreach(string id in new[]{"Wav","Mp3"}){
             bool on=(id=="Mp3")==mp3;

@@ -8,14 +8,14 @@ Cut a sample from a local recording, YouTube video or SoundCloud track. Loop it,
 
 ## Install
 
-1. Download `SampleGrab-Setup-1.3.0-x64.exe` from **Releases**. The build is unsigned. Compare its SHA-256 with the checksum in the release before opening it.
+1. Download `SampleGrab-Setup-1.3.1-x64.exe` from **Releases**. The build is unsigned. Compare its SHA-256 with the checksum in the release before opening it.
 2. Choose **English** or **Русский**. This sets the language of both Setup and SampleGrab. Run Setup again to switch languages.
 3. If you use a Windows HTTP proxy, check **Allow Setup and SampleGrab to use the Windows HTTP proxy**. Otherwise Setup connects directly. Choose whether to create a desktop shortcut.
 4. Setup installs for the current user without admin rights. It downloads about 180 MB of [verified dependencies](THIRD_PARTY.md) from GitHub. For offline installation, put the three original files listed there in a `packages` folder next to the installer.
 
 ## Make a four-second sample
 
-1. Select **Try the demo**. To use your own material, drop a file on the window or paste one public link and press **Enter**.
+1. Select **Try the demo**. For a YouTube or SoundCloud link, paste the URL and click **Find** or press **Enter**. For audio or video on your computer, click **Open file** or drop it on the window.
 2. Drag across the waveform or set **Start** to `00:02.000` and **End** to `00:06.000`. Press **Space** to preview the loop.
 3. Choose **WAV** for stereo 16-bit PCM at 44.1 kHz, or **MP3** for 320 kbps. Preview volume and mute leave the export unchanged.
 4. Hold the orange **Drag into FL Studio** bar and drop it in the Playlist or Sampler. For long clips, wait for the export to finish before releasing the mouse. The pin keeps SampleGrab on top.

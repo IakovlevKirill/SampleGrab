@@ -27,7 +27,7 @@ class ImportTest {
         bool waiting=false;
         runner.Tick+=(s,e)=>{
             if(last!=status.Text){Console.WriteLine(status.Text);last=status.Text;}
-            if((string)button.Content!="Загрузить" && (string)button.Content!="Load")return;
+            if((string)button.Content!="Найти" && (string)button.Content!="Find")return;
             if(waiting){
                 if(oldName==track.Text){Console.WriteLine(status.ToolTip);failed++;}
                 else{

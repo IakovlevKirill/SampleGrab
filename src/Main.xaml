@@ -34,12 +34,12 @@
   </Style>
  </Window.Resources>
  <Border Background="#15161B" BorderBrush="#34353D" BorderThickness="1" Padding="22,0">
-  <Grid>
+  <Grid Name="Workspace">
    <Grid.RowDefinitions>
     <RowDefinition Height="64"/><RowDefinition Height="44"/><RowDefinition Height="16"/><RowDefinition Height="*"/><RowDefinition Height="16"/><RowDefinition Height="60"/><RowDefinition Height="42"/>
    </Grid.RowDefinitions>
    <DockPanel Name="Header" Background="Transparent">
-    <Border Background="#FF9256" Width="32" Height="32" CornerRadius="9">
+    <Border Name="Logo" Background="#FF9256" Width="32" Height="32" CornerRadius="9" RenderTransformOrigin="0.5,0.5">
      <Path Stroke="#161519" StrokeThickness="2.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M6,14 V18 M11,9 V23 M16,5 V27 M21,11 V21 M26,14 V18"/>
     </Border>
     <TextBlock FontWeight="Bold" FontSize="21" VerticalAlignment="Center" Margin="10,0">Sample<Run Foreground="#FF9256">Grab</Run></TextBlock>
@@ -52,8 +52,8 @@
     </StackPanel>
    </DockPanel>
    <DockPanel Grid.Row="1" LastChildFill="True">
-    <Button Name="Browse" DockPanel.Dock="Right" ToolTip="Открыть аудио или видео с компьютера" Margin="10,0,0,0"><StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center" Text="&#xE8E5;" Margin="0,0,8,0"/><TextBlock Text="Файл"/></StackPanel></Button>
-    <Button Name="Load" DockPanel.Dock="Right" Background="#FF9256" Foreground="#20170F" Margin="10,0,0,0" Width="112" Content="Загрузить"/>
+    <Button Name="Browse" DockPanel.Dock="Right" ToolTip="Открыть аудио или видео с компьютера" Margin="10,0,0,0"><StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center" Text="&#xE8E5;" Margin="0,0,8,0"/><TextBlock Name="BrowseCaption" Text="Открыть файл"/></StackPanel></Button>
+    <Button Name="Load" DockPanel.Dock="Right" Background="#FF9256" Foreground="#20170F" Margin="10,0,0,0" Width="96" Content="Найти"/>
     <Grid>
      <TextBox Name="Url" Padding="0,0,34,0" FontSize="14" MaxLength="4096" AllowDrop="False"/>
      <TextBlock Name="Hint" Text="Ссылка на YouTube или SoundCloud" Foreground="#9598A9" Margin="13,0,42,0" IsHitTestVisible="False" VerticalAlignment="Center"/>
