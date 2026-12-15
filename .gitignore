@@ -1,0 +1,12 @@
+/build/
+/packages/
+/test-output/
+*.user
+*.log
+*.pdb
+*.exe
+*.dll
+*.zip
+preferences.ini
+volume.txt
+.vs/

@@ -1,0 +1,48 @@
+using System;
+using System.IO;
+using System.Threading;
+using System.Windows;
+class CheckApp {
+    static void Assert(bool b){if(!b)throw new Exception("Test failed");}
+    [STAThread] static int Main(string[] args){
+        try{
+            Audio.Library=Path.GetFullPath("test-output");
+            var argsList=new System.Collections.Generic.List<string>();
+            WinProxy.Read(false).AddOptions(argsList);
+            Assert(argsList.Count==2 && argsList[0]=="--proxy" && argsList[1]=="");
+            bool blocked=false;
+            try{WinProxy.Parse("").AddOptions(argsList);}catch(InvalidOperationException){blocked=true;}
+            Assert(blocked);
+            Assert(WinProxy.Parse("127.0.0.1:8888").Endpoint.Port==8888);
+            Assert(WinProxy.Parse("http=a:4242;https=proxy.example:1234").Endpoint.Host=="proxy.example");
+            Assert(WinProxy.Parse("http://x:y@localhost:1234").Endpoint==null);
+            Assert(WinProxy.Parse("").Endpoint==null);
+            Assert(Audio.Parse("1:07.53")==67530 && Audio.Parse("00:60")==-1);
+            Assert(Audio.CheckLink("https://music.youtube.com/watch?v=aqz-KE-bpKQ&list=1")=="YouTube");
+            Assert(Audio.CheckLink("https://youtu.be/aqz-KE-bpKQ?t=10")=="YouTube");
+            Assert(Audio.CheckLink("https://soundcloud.com/artist/song")=="SoundCloud");
+            Assert(Audio.CheckLink("https://soundcloud.com.example.org/test/song")==null);
+            Assert(Audio.CheckLink("file:///C:/test.mp3")==null);
+            Assert(Audio.CheckLink("https://youtube.com@bad.test/watch?v=aqz-KE-bpKQ")==null);
+            foreach(string path in args){
+                var audio=Audio.Open(path,File.Exists(path),CancellationToken.None,Console.WriteLine);
+                try{
+                    Console.WriteLine(audio.Source+" "+audio.Title+" "+audio.Length);
+                    string wav=audio.Save(123,1623,false,CancellationToken.None);
+                    Assert(new FileInfo(wav).Length==264644);
+                    Console.WriteLine(wav);
+                    Console.WriteLine(audio.Save(123,1623,true,CancellationToken.None));
+                    if(audio.Source==Lang.T("Файл")){
+                        using(var player=new MonitorOut()){
+                            player.Play(audio,123,223,true);
+                            Thread.Sleep(260);
+                            Console.WriteLine("Loop position "+player.Elapsed());
+                            Assert(player.Elapsed()>100);
+                        }
+                    }
+                }finally{Audio.Clear(audio.Folder);}
+            }
+            return 0;
+        }catch(Exception e){Console.Error.WriteLine(e);return 1;}
+    }
+}

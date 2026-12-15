@@ -1,0 +1,64 @@
+using System;
+using System.IO;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Threading;
+using System.Windows.Controls;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Linq;
+class UiTest {
+    [DllImport("winmm.dll")]static extern int waveOutGetVolume(IntPtr handle,out uint packed);
+    static void CheckVolume(App app,int expected){
+        const BindingFlags flags=BindingFlags.NonPublic|BindingFlags.Instance;
+        var player=typeof(App).GetField("player",flags).GetValue(app);
+        var handle=(IntPtr)typeof(MonitorOut).GetField("handle",flags).GetValue(player);
+        uint packed;
+        if(waveOutGetVolume(handle,out packed)!=0 || Math.Abs((int)(packed & 65535)-expected*655.35)>300 ||
+           Math.Abs((int)(packed>>16)-expected*655.35)>300)throw new Exception("Unexpected preview volume "+packed);
+        Console.WriteLine("OK volume "+expected+"% "+packed.ToString("X8"));
+    }
+    static void Render(App app,string file,int w,int h){
+        var ui=(FrameworkElement)app.Win.Content;
+        ui.Measure(new Size(w,h));ui.Arrange(new Rect(0,0,w,h));ui.UpdateLayout();
+        var img=new RenderTargetBitmap(w,h,96,96,PixelFormats.Pbgra32);
+        var encoder=new PngBitmapEncoder();img.Render(ui);encoder.Frames.Add(BitmapFrame.Create(img));
+        using(var f=File.Create(file))encoder.Save(f);
+    }
+    [STAThread] static int Main(string[] args){
+        try{
+            Audio.Library=Path.GetFullPath("test-output");
+            var application=new Application();
+            Options.Russian=args.Length>0 && args[0]=="ru";
+            Options.UseProxy=false;
+            var app=new App();
+            if((string)((Button)app.Win.FindName("Load")).Content!=(Options.Russian?"Загрузить":"Load"))throw new Exception("Localization failed");
+            Render(app,"initial.png",780,553);
+            var track=Audio.Open(Path.Combine(Audio.Tools,"Neon Loop.wav"),true,CancellationToken.None,Console.WriteLine);
+            try{
+                app.Install(track);app.Wave.A=2000;app.Wave.B=6000;app.OnSelection();
+                Render(app,"sample.png",780,553);
+                Render(app,"small.png",700,540);
+                var file=track.Save(app.Wave.A,app.Wave.B,false,CancellationToken.None);
+                var slider=(Slider)app.Win.FindName("Volume");
+                var mute=(Button)app.Win.FindName("Mute");
+                slider.Value=0;
+                ((Button)app.Win.FindName("Play")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                try {
+                    CheckVolume(app,0);
+                    slider.Value=17; CheckVolume(app,17);
+                    mute.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); CheckVolume(app,0);
+                    var silent=track.Save(app.Wave.A,app.Wave.B,false,CancellationToken.None);
+                    if(!File.ReadAllBytes(file).SequenceEqual(File.ReadAllBytes(silent)))throw new Exception("Modified export");
+                    mute.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); CheckVolume(app,17);
+                    slider.Value=100; CheckVolume(app,100);
+                }finally{((Button)app.Win.FindName("Stop")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));}
+                var data=App.FileDrop(file);
+                if(((string[])data.GetData(DataFormats.FileDrop))[0]!=file||new FileInfo(file).Length!=705644)throw new Exception("Invalid drop");
+                Console.WriteLine("OK "+file+" "+String.Join(", ",data.GetFormats()));
+            }finally{Audio.Clear(track.Folder);}
+            return 0;
+        }catch(Exception e){Console.Error.WriteLine(e);return 1;}
+    }
+}
