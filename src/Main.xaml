@@ -119,6 +119,7 @@
    <Setter Property="Height" Value="38"/>
   </Style>
  </Window.Resources>
+ <Grid Name="Root">
 
  <Border Background="{StaticResource Ink}" BorderBrush="{StaticResource Line}" BorderThickness="1" Padding="22,0">
   <Grid Name="Workspace">
@@ -299,4 +300,5 @@
    </DockPanel>
   </Grid>
  </Border>
+ </Grid>
 </Window>

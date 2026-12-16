@@ -7,7 +7,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Media.Animation;
 using System.Windows.Markup;
 using System.Windows.Threading;
 using System.Windows.Shell;
@@ -154,20 +153,19 @@ class App {
         if(!SystemParameters.ClientAreaAnimation)return;
         AnimateOpening();
     }
-    internal void AnimateOpening(){
-        // Keep the window chrome and hit targets in place during the entrance.
-        var workspace=Get<Grid>("Workspace");
-        var logo=Get<Border>("Logo");
-        var scale=new ScaleTransform();
-        logo.RenderTransform=scale;
-        var duration=new Duration(TimeSpan.FromMilliseconds(1500));
-        var fade=new DoubleAnimation(0.08,1,duration){
-            EasingFunction=new CubicEase{EasingMode=EasingMode.EaseOut},FillBehavior=FillBehavior.Stop};
-        var grow=new DoubleAnimation(0.65,1,duration){
-            EasingFunction=new QuarticEase{EasingMode=EasingMode.EaseOut},FillBehavior=FillBehavior.Stop};
-        workspace.BeginAnimation(UIElement.OpacityProperty,fade);
-        scale.BeginAnimation(ScaleTransform.ScaleXProperty,grow);
-        scale.BeginAnimation(ScaleTransform.ScaleYProperty,grow);
+    internal Opening AnimateOpening(){
+        var layer=new Opening();
+        Get<Grid>("Root").Children.Add(layer);
+        MouseButtonEventHandler click=(s,e)=>layer.Finish();
+        KeyEventHandler key=(s,e)=>layer.Finish();
+        Win.PreviewMouseDown+=click;
+        Win.PreviewKeyDown+=key;
+        layer.Unloaded+=(s,e)=>{
+            Win.PreviewMouseDown-=click;
+            Win.PreviewKeyDown-=key;
+        };
+        layer.Start();
+        return layer;
     }
     void ShowProxy(WinProxy proxy){
         Label("Network").Text=proxy.Label;

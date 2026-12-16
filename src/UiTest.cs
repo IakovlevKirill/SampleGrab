@@ -11,21 +11,24 @@ using System.Linq;
 using System.Windows.Threading;
 class UiTest {
     static void CheckOpening(App app){
-        var workspace=(Grid)app.Win.FindName("Workspace");
-        app.AnimateOpening();
-        var scale=(ScaleTransform)((Border)app.Win.FindName("Logo")).RenderTransform;
+        var layer=app.AnimateOpening();
+        layer.Advance(.48);
+        Render(app,"opening.png",(int)app.Win.Width,(int)app.Win.Height);
+        layer.Finish();
+        if(layer.Parent!=null)throw new Exception("Cannot skip opening");
+        layer=app.AnimateOpening();
         var frame=new DispatcherFrame();
         var timer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(100)};
         var watch=System.Diagnostics.Stopwatch.StartNew();
         bool intermediate=false;
         timer.Tick+=(s,e)=>{
-            if(workspace.Opacity>0.08 && workspace.Opacity<1 && scale.ScaleX<1 && scale.ScaleX>0.65)
+            if(layer.Phase>0 && layer.Phase<1 && !layer.IsHitTestVisible)
                 intermediate=true;
             if(watch.ElapsedMilliseconds>=1650){timer.Stop();frame.Continue=false;}
         };
         timer.Start();
         Dispatcher.PushFrame(frame);
-        if(!intermediate || workspace.Opacity!=1 || scale.ScaleX!=1 || scale.ScaleY!=1)
+        if(!intermediate || layer.Parent!=null)
             throw new Exception("Startup animation did not settle");
         Console.WriteLine("OK startup animation");
     }
@@ -64,19 +67,23 @@ class UiTest {
                 Render(app,"sample.png",(int)app.Win.Width,(int)app.Win.Height);
                 Render(app,"small.png",(int)app.Win.MinWidth,(int)app.Win.MinHeight);
                 var file=track.Save(app.Wave.A,app.Wave.B,false,CancellationToken.None);
-                var slider=(Slider)app.Win.FindName("Volume");
-                var mute=(Button)app.Win.FindName("Mute");
-                slider.Value=0;
-                ((Button)app.Win.FindName("Play")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                try {
-                    CheckVolume(app,0);
-                    slider.Value=17; CheckVolume(app,17);
-                    mute.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); CheckVolume(app,0);
-                    var silent=track.Save(app.Wave.A,app.Wave.B,false,CancellationToken.None);
-                    if(!File.ReadAllBytes(file).SequenceEqual(File.ReadAllBytes(silent)))throw new Exception("Modified export");
-                    mute.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); CheckVolume(app,17);
-                    slider.Value=100; CheckVolume(app,100);
-                }finally{((Button)app.Win.FindName("Stop")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));}
+                var mp3=track.Save(app.Wave.A,app.Wave.B,true,CancellationToken.None);
+                if(new FileInfo(mp3).Length<1000)throw new Exception("Invalid MP3 export");
+                if(!args.Contains("--no-audio")){
+                    var slider=(Slider)app.Win.FindName("Volume");
+                    var mute=(Button)app.Win.FindName("Mute");
+                    slider.Value=0;
+                    ((Button)app.Win.FindName("Play")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    try {
+                        CheckVolume(app,0);
+                        slider.Value=17; CheckVolume(app,17);
+                        mute.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); CheckVolume(app,0);
+                        var silent=track.Save(app.Wave.A,app.Wave.B,false,CancellationToken.None);
+                        if(!File.ReadAllBytes(file).SequenceEqual(File.ReadAllBytes(silent)))throw new Exception("Modified export");
+                        mute.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); CheckVolume(app,17);
+                        slider.Value=100; CheckVolume(app,100);
+                    }finally{((Button)app.Win.FindName("Stop")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));}
+                }
                 var data=App.FileDrop(file);
                 if(((string[])data.GetData(DataFormats.FileDrop))[0]!=file||new FileInfo(file).Length!=705644)throw new Exception("Invalid drop");
                 Console.WriteLine("OK "+file+" "+String.Join(", ",data.GetFormats()));

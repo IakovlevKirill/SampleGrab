@@ -1,4 +1,4 @@
-param([switch]$Test,[switch]$Portable,[switch]$Fetch,[switch]$Proxy,[string]$Iscc)
+param([switch]$Test,[switch]$NoAudio,[switch]$Portable,[switch]$Fetch,[switch]$Proxy,[string]$Iscc)
 $ErrorActionPreference='Stop'
 Push-Location $PSScriptRoot
 try {
@@ -13,13 +13,9 @@ if($Fetch -or $Portable){
     & "$target\Fetch.exe" $tools "$target\packages" $mode all
     if($LASTEXITCODE){throw "Dependency failure $LASTEXITCODE"}
 }
-$common=@('/nologo','/optimize+','/platform:x64','/codepage:65001',"/r:$fw\WPF\PresentationFramework.dll","/r:$fw\WPF\PresentationCore.dll","/r:$fw\WPF\WindowsBase.dll","/r:$fw\System.Xaml.dll",'/resource:Main.xaml,Main.xaml','Audio.cs','Language.cs','Wave.cs','App.cs')
+$common=@('/nologo','/optimize+','/platform:x64','/codepage:65001',"/r:$fw\WPF\PresentationFramework.dll","/r:$fw\WPF\PresentationCore.dll","/r:$fw\WPF\WindowsBase.dll","/r:$fw\System.Xaml.dll",'/resource:Main.xaml,Main.xaml','/resource:Signal.png,Signal.png','Opening.cs','Audio.cs','Language.cs','Wave.cs','App.cs')
 & "$fw\csc.exe" /target:winexe /win32icon:SampleGrab.ico "/out:$target\SampleGrab.exe" @common
 if($LASTEXITCODE){throw 'Build failed'}
-if($Iscc){
- & $Iscc /Qp ..\installer\SampleGrab.iss
- if($LASTEXITCODE){throw 'Installer build failed'}
-}
 if($Test){
  & "$fw\csc.exe" /target:exe /nologo /optimize+ /platform:x64 /codepage:65001 "/out:$target\check.exe" Check.cs Language.cs Audio.cs
  if($LASTEXITCODE){throw 'Unit test build failed'}
@@ -28,12 +24,19 @@ if($Test){
  & "$fw\csc.exe" /target:exe /main:UiTest "/out:$target\ui-test.exe" @common UiTest.cs
  if($LASTEXITCODE){throw 'Test build failed'}
  Set-Location $target
- .\ui-test.exe en
+ $audioArgs=@()
+ if($NoAudio){$audioArgs+='--no-audio'}
+ .\ui-test.exe en @audioArgs
  if($LASTEXITCODE){throw 'English UI test failed'}
  Copy-Item sample.png ..\docs\en.png -Force
- .\ui-test.exe ru
+ .\ui-test.exe ru @audioArgs
  if($LASTEXITCODE){throw 'Russian UI test failed'}
  Copy-Item sample.png ..\docs\ru.png -Force
+ Set-Location $PSScriptRoot
+}
+if($Iscc){
+ & $Iscc /Qp ..\installer\SampleGrab.iss
+ if($LASTEXITCODE){throw 'Installer build failed'}
 }
 if($Portable){
  $stage=(New-Item -ItemType Directory -Force "$target\portable\SampleGrab").FullName
