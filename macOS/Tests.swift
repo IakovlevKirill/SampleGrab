@@ -1,0 +1,92 @@
+#if TEST
+import AppKit
+import AVFoundation
+
+extension App {
+    func runTests() {
+        do {
+            try testEditor()
+            print("OK \(ru ? "ru" : "en") · input, waveform, zoom, times, playback, export, cancellation")
+            editor.wave.track = nil
+            NSApp.terminate(nil)
+        } catch {
+            fputs("\(error)\n", stderr)
+            exit(1)
+        }
+    }
+
+    private func testEditor() throws {
+        func check(_ ok: Bool, _ line: Int = #line) throws {
+            if !ok { throw Failure("Test failed at line \(line)") }
+        }
+        func shot(_ name: String) throws {
+            editor.layoutSubtreeIfNeeded()
+            guard let rep = editor.bitmapImageRepForCachingDisplay(in:editor.bounds) else { throw Failure("No display") }
+            editor.cacheDisplay(in:editor.bounds,to:rep)
+            let path = name + (ru ? "-ru.png" : "-en.png")
+            try rep.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:path))
+        }
+        try check(milliseconds("1:07.53") == 67530 && milliseconds("00:60") == nil && milliseconds("0,005") == 5)
+        _ = try sourceLink("youtu.be/aqz-KE-bpKQ")
+        _ = try sourceLink("https://soundcloud.com/artist/track")
+        for bad in ["https://soundcloud.com.example.org/a/b","file:///tmp/x","https://youtube.com@bad.test/watch?v=aqz-KE-bpKQ"] {
+            try check((try? sourceLink(bad)) == nil)
+        }
+        try shot("empty")
+        let job = Job()
+        editor.demoKey.performClick(nil)
+        let deadline = Date(timeIntervalSinceNow:20)
+        while editor.job != nil && Date() < deadline {
+            RunLoop.current.run(until: Date(timeIntervalSinceNow:0.025))
+        }
+        guard let track = editor.wave.track else { throw Failure(editor.status) }
+        try check(track.length == 16000 && track.peaks.count == 1600)
+        try check(editor.demoKey.isHidden && editor.play.isEnabled && editor.handle.ready)
+        let status = editor.status
+        editor.mp3.performClick(nil)
+        try check(editor.mp3.on && !editor.wav.on)
+        editor.wav.performClick(nil)
+        try check(editor.wav.on && !editor.mp3.on)
+        editor.notify(status)
+        editor.start.stringValue = "2"
+        editor.end.stringValue = "6"
+        editor.commit()
+        try check(editor.wave.selection == 2000..<6000)
+        editor.wave.zoom(0.5)
+        try check(editor.wave.view.count == 8000)
+        editor.wave.zoom(2)
+        editor.setVolume(80,persist:false)
+        try shot("sample")
+        window.setContentSize(window.minSize)
+        try shot("small")
+        editor.nudge(true,-1)
+        try check(editor.wave.selection == 1999..<6000)
+        editor.nudge(true,1)
+        editor.setVolume(0,persist:false)
+        editor.play.performClick(nil)
+        RunLoop.current.run(until: Date(timeIntervalSinceNow:0.35))
+        try check(editor.player.playing && editor.wave.position > 2000)
+        editor.stopPlayback(reset:true)
+        editor.select(2000..<2050)
+        editor.play.performClick(nil)
+        RunLoop.current.run(until: Date(timeIntervalSinceNow:0.22))
+        try check(editor.player.playing && (2000..<2050).contains(editor.wave.position))
+        editor.stopPlayback(reset:true)
+        editor.select(2000..<6000)
+        let range = editor.wave.selection
+        let file = try job.save(track,range,mp3:false,to:track.folder)
+        let wav = try Data(contentsOf:file), original = try Data(contentsOf:demo)
+        try check(wav.count == 705644 && wav.dropFirst(44) == original[(44+2*176400)..<(44+6*176400)])
+        let second = try job.save(track,range,mp3:false,to:track.folder)
+        try check(file != second)
+        let mp3 = try job.save(track,range,mp3:true,to:track.folder)
+        let decoded = try job.open(mp3)
+        try check(abs(decoded.length-4000)<30)
+        job.cancel()
+        do {
+            _ = try job.save(track,range,mp3:false,to:track.folder)
+            throw Failure("Cancellation failed")
+        } catch is CancellationError {}
+    }
+}
+#endif
