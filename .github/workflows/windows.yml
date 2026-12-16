@@ -1,0 +1,56 @@
+name: Windows x64
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'installer/**'
+      - '.github/workflows/windows.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test editor and create portable build
+        shell: powershell
+        run: .\src\build.ps1 -Test -NoAudio -Portable
+      - name: Upload WPF screenshots
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: screenshots
+          path: |
+            docs/en.png
+            docs/ru.png
+            build/opening.png
+            build/small.png
+          if-no-files-found: error
+      - name: Package bilingual installer with Inno Setup 6.7.3
+        shell: powershell
+        run: |
+          $setup = "$env:RUNNER_TEMP\inno.exe"
+          Invoke-WebRequest https://github.com/jrsoftware/issrc/releases/download/is-6_7_3/innosetup-6.7.3.exe -OutFile $setup
+          if ((Get-FileHash $setup).Hash -ne '9c73c3bae7ed48d44112a0f48e66742c00090bdb5bef71d9d3c056c66e97b732') {
+            throw 'Inno Setup hash mismatch'
+          }
+          $inno = "$env:RUNNER_TEMP\Inno"
+          $p = Start-Process $setup -Wait -PassThru -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=$inno /TYPE=full"
+          if ($p.ExitCode) { throw 'Inno Setup installation failed' }
+          & "$inno\ISCC.exe" /Qp installer\SampleGrab.iss
+          if ($LASTEXITCODE) { throw 'Setup build failed' }
+      - name: Upload Windows packages
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows
+          compression-level: 0
+          path: |
+            build/SampleGrab-*-Windows-x64-Setup.exe
+            build/SampleGrab-*-Windows-x64.zip
+          if-no-files-found: error
