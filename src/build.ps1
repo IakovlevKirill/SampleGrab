@@ -1,4 +1,4 @@
-param([switch]$Test,[switch]$Fetch,[switch]$Proxy,[string]$Iscc)
+param([switch]$Test,[switch]$Portable,[switch]$Fetch,[switch]$Proxy,[string]$Iscc)
 $ErrorActionPreference='Stop'
 Push-Location $PSScriptRoot
 try {
@@ -8,7 +8,7 @@ $tools=(New-Item -ItemType Directory -Force ..\build\tools).FullName
 Copy-Item 'Neon Loop.wav' $tools -Force
 & "$fw\csc.exe" /target:exe /nologo /optimize+ /platform:x64 /codepage:65001 /r:System.IO.Compression.dll "/out:$target\Fetch.exe" ..\installer\Fetch.cs Language.cs Audio.cs
 if($LASTEXITCODE){throw 'Dependency helper build failed'}
-if($Fetch){
+if($Fetch -or $Portable){
     $mode=if($Proxy){'proxy'}else{'direct'}
     & "$target\Fetch.exe" $tools "$target\packages" $mode all
     if($LASTEXITCODE){throw "Dependency failure $LASTEXITCODE"}
@@ -34,5 +34,15 @@ if($Test){
  .\ui-test.exe ru
  if($LASTEXITCODE){throw 'Russian UI test failed'}
  Copy-Item sample.png ..\docs\ru.png -Force
+}
+if($Portable){
+ $stage=(New-Item -ItemType Directory -Force "$target\portable\SampleGrab").FullName
+ $dest=(New-Item -ItemType Directory -Force "$stage\tools").FullName
+ Copy-Item "$target\SampleGrab.exe","$PSScriptRoot\..\LICENSE","$PSScriptRoot\..\THIRD_PARTY.md" $stage -Force
+ foreach($file in 'Neon Loop.wav','ffmpeg.exe','ffprobe.exe','yt-dlp.exe','deno.exe'){
+  Copy-Item "$tools\$file" $dest -Force
+ }
+ $version=[Reflection.AssemblyName]::GetAssemblyName("$target\SampleGrab.exe").Version.ToString(3)
+ Compress-Archive -Path $stage -DestinationPath "$target\SampleGrab-$version-Windows-x64.zip" -Force
 }
 } finally { Pop-Location }

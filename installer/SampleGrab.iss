@@ -6,7 +6,7 @@ CreateUninstallRegKey=no
 AppId={{BB6B3E29-9237-4720-96DD-55DAF48D8B54}
 #endif
 AppName=SampleGrab
-AppVersion=1.3.1
+AppVersion=1.4.0
 AppPublisher=SampleGrab contributors
 AppPublisherURL=https://github.com/IakovlevKirill/SampleGrab
 AppSupportURL=https://github.com/IakovlevKirill/SampleGrab/issues
@@ -22,11 +22,11 @@ UsePreviousLanguage=no
 UsePreviousTasks=no
 SetupIconFile=..\src\SampleGrab.ico
 UninstallDisplayIcon={app}\SampleGrab.exe
-OutputBaseFilename=SampleGrab-Setup-1.3.1-x64
+OutputBaseFilename=SampleGrab-1.4.0-Windows-x64-Setup
 OutputDir=..\build
 Compression=lzma2
 SolidCompression=yes
-VersionInfoVersion=1.3.1.0
+VersionInfoVersion=1.4.0.0
 MinVersion=10.0
 
 [Languages]
