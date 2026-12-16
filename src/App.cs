@@ -16,7 +16,7 @@ using System.Text.RegularExpressions;
 using Microsoft.Win32;
 
 [assembly:AssemblyTitle("SampleGrab")]
-[assembly:AssemblyVersion("1.3.1.0")]
+[assembly:AssemblyVersion("1.4.0.0")]
 class App {
     public Window Win;
     public Wave Wave=new Wave();
@@ -40,8 +40,17 @@ class App {
     TextBlock Label(string id){return Get<TextBlock>(id);}
     void Bind(string id,Action a){Btn(id).Click+=(s,e)=>a();}
     Audio Track{get{return Wave.Track;}}
-    static readonly Brush accent=Wave.ColorOf("#FF9256"),soft=Wave.ColorOf("#ADB0C0"),
-        normal=Wave.ColorOf("#2C2E38"),active=Wave.ColorOf("#523426");
+    Brush Theme(string key){return (Brush)Win.FindResource(key);}
+    void SelectButton(string id,bool selected){
+        var button=Btn(id);
+        if(selected){
+            button.Background=Theme("Accent");
+            button.Foreground=Theme("Ink");
+        }else{
+            button.ClearValue(Control.BackgroundProperty);
+            button.ClearValue(Control.ForegroundProperty);
+        }
+    }
     [STAThread] public static void Main(){
         try{
             var app=new Application();
@@ -67,7 +76,7 @@ class App {
         volume.PreviewMouseWheel+=(s,e)=>{volume.Value+=Math.Sign(e.Delta)*5;e.Handled=true;};
         Bind("Mute",()=>volume.Value=volume.Value>0?0:lastVolume);
         var host=Get<Grid>("WaveHost");host.Children.Add(Wave);
-        marker=new Border{Width=1.5,Background=Brushes.White,IsHitTestVisible=false,HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(0,0,0,20),Visibility=Visibility.Hidden};
+        marker=new Border{Width=3,Background=Brushes.White,BorderBrush=Brushes.Black,BorderThickness=new Thickness(1,0,1,0),IsHitTestVisible=false,HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(0,0,0,20),Visibility=Visibility.Hidden};
         host.Children.Add(marker);
         Wave.Change=OnSelection; Wave.Seek=Seek;
         Wave.SizeChanged+=(s,e)=>UpdatePosition();
@@ -83,7 +92,7 @@ class App {
             }
         };
         Get<DockPanel>("Header").MouseLeftButtonDown+=(s,e)=>{if(e.ClickCount==2)Win.WindowState=Win.WindowState==WindowState.Maximized?WindowState.Normal:WindowState.Maximized;else Win.DragMove();};
-        Bind("Pin",()=>{Win.Topmost=!Win.Topmost;Btn("Pin").Foreground=Win.Topmost?accent:soft;});
+        Bind("Pin",()=>{Win.Topmost=!Win.Topmost;SelectButton("Pin",Win.Topmost);});
         Bind("Folder",()=>{Directory.CreateDirectory(Audio.Library);Process.Start(new ProcessStartInfo("explorer.exe","\""+Audio.Library+"\""){UseShellExecute=false});});
         Bind("Minimize",()=>Win.WindowState=WindowState.Minimized);Bind("Exit",()=>Win.Close());
         url.TextChanged+=(s,e)=>Label("Hint").Visibility=url.Text==""?Visibility.Visible:Visibility.Hidden;
@@ -120,7 +129,7 @@ class App {
         };
         drag.MouseLeftButtonDown+=(s,e)=>{Btn("Save").Focus();pressed=e.GetPosition(drag);drag.CaptureMouse();};
         drag.LostMouseCapture+=(s,e)=>{if(Mouse.LeftButton==MouseButtonState.Pressed)pressed=null;};
-        drag.MouseLeftButtonUp+=(s,e)=>{drag.ReleaseMouseCapture();if(pressed.HasValue)Notify(Lang.T("Удерживайте левую кнопку и тяните оранжевую панель в Playlist."));pressed=null;};
+        drag.MouseLeftButtonUp+=(s,e)=>{drag.ReleaseMouseCapture();if(pressed.HasValue)Notify(Lang.T("Удерживайте левую кнопку и тяните панель в Playlist."));pressed=null;};
         drag.MouseMove+=(s,e)=>{
             if(pressed.HasValue&&e.LeftButton==MouseButtonState.Pressed&&(e.GetPosition(drag)-pressed.Value).Length>4){
                 pressed=null;drag.ReleaseMouseCapture();Export(true);
@@ -170,7 +179,15 @@ class App {
         if(scale<1&&Wave.B-Wave.A<Wave.WidthMs)center=(Wave.A+Wave.B)/2;
         Wave.Zoom(scale,center);UpdatePosition();
     }
-    void Notify(string msg){status.Text=msg;status.ToolTip=msg;status.Foreground=soft;Label("Stage").Text=msg;}
+    void Notify(string msg){status.Text=msg;status.ToolTip=msg;status.Foreground=Theme("Soft");Label("Signal").Text="■";}
+    void ReportImport(string msg){
+        Notify(msg);
+        Label("Stage").Text=msg;
+        var progress=Get<ProgressBar>("Progress");
+        var match=Regex.Match(msg,@"(\d+(?:\.\d+)?)%$");
+        progress.IsIndeterminate=!match.Success;
+        if(match.Success)progress.Value=Double.Parse(match.Groups[1].Value,System.Globalization.CultureInfo.InvariantCulture);
+    }
     void Error(Exception ex){
         if(ex is OperationCanceledException){Notify(Lang.T("Отменено"));return;}
         string t=ex.Message;
@@ -182,23 +199,21 @@ class App {
         else if(Regex.IsMatch(t,"404|unavailable",RegexOptions.IgnoreCase))friendly=Lang.T("Запись недоступна. Проверьте ссылку и доступ к ней в браузере.");
         else if(t.Contains("Error opening")||t.Contains("Invalid data")||t.Contains("matches no streams"))friendly=Lang.T("Не удалось прочитать аудиодорожку. Попробуйте другой файл.");
         else if(t.Contains("ERROR:"))friendly=Lang.T("Ошибка загрузки. Подробности при наведении на сообщение.");
-        Notify(friendly);status.ToolTip=t;status.Foreground=Wave.ColorOf("#FF9985");
+        Notify(friendly);status.ToolTip=t;status.Foreground=Theme("Accent");Label("Signal").Text="[!]";
     }
     void Refresh(){
         bool idle=job==null,ok=idle&&Track!=null;
         foreach(string id in new[]{"Paste","Browse","Url","Demo"})Get<UIElement>(id).IsEnabled=idle;
         foreach(string id in new[]{"Fit","Minus","Plus","Controls","WaveHost","ExportBar"})Get<UIElement>(id).IsEnabled=ok;
-        Get<FrameworkElement>("ExportBar").Opacity=ok?1:.52;
+        drag.Opacity=ok?1:.48;
         Get<FrameworkElement>("Intro").Visibility=Track==null&&idle?Visibility.Visible:Visibility.Collapsed;
         Get<FrameworkElement>("Loading").Visibility=!idle&&!exporting?Visibility.Visible:Visibility.Collapsed;
         Get<FrameworkElement>("WaveHost").Opacity=idle||exporting?1:.14;
         Btn("Load").Content=idle?Lang.T("Найти"):Lang.T("Отмена");
         Btn("Load").ToolTip=idle?Lang.T("Загрузить аудио по ссылке YouTube или SoundCloud"):Lang.T("Отменить операцию");
-        Btn("Loop").Background=loop?active:normal;Btn("Loop").Foreground=loop?accent:soft;
-        foreach(string id in new[]{"Wav","Mp3"}){
-            bool on=(id=="Mp3")==mp3;
-            Btn(id).Background=on?Wave.ColorOf("#444958"):Brushes.Transparent;Btn(id).Foreground=on?Brushes.White:soft;
-        }
+        SelectButton("Loop",loop);
+        SelectButton("Wav",!mp3);
+        SelectButton("Mp3",mp3);
         Label("DragText").Text=exporting?Lang.T("Создаём файл…"):Lang.T("Перетащите в FL Studio");
     }
     void FromLink(){string link=url.Text.Trim();if(!link.Contains("://"))link="https://"+link;Open(link,false);}
@@ -208,8 +223,8 @@ class App {
     }
     async void Open(string input,bool local){
         if(job!=null)return;
-        Stop();job=new CancellationTokenSource();var current=job;Notify(Lang.T("Открываем запись…"));Refresh();
-        var progress=new Progress<string>(m=>{if(job==current)Notify(m);});
+        Stop();job=new CancellationTokenSource();var current=job;ReportImport(Lang.T("Открываем запись…"));Refresh();
+        var progress=new Progress<string>(m=>{if(job==current)ReportImport(m);});
         try{
             var proxy=WinProxy.Read();ShowProxy(proxy);
             var audio=await Task.Run(()=>Audio.Open(input,local,current.Token,((IProgress<string>)progress).Report,proxy));
@@ -241,7 +256,7 @@ class App {
         if(Track==null)return;
         double x=Wave.X(position);
         marker.Visibility=x>=0&&x<=Wave.ActualWidth?Visibility.Visible:Visibility.Hidden;
-        marker.RenderTransform=new TranslateTransform(x,0);
+        marker.RenderTransform=new TranslateTransform(x-1.5,0);
         Label("Position").Text=Audio.Stamp(position)+"  /  "+Audio.Stamp(Track.Length);
     }
     void Stop(){
@@ -300,7 +315,7 @@ class App {
                     try{DragDrop.DoDragDrop(drag,FileDrop(saved),DragDropEffects.Copy);}
                     finally{dragging=false;}
                 }
-                else Notify(Lang.T("Файл готов. Перетащите оранжевую панель ещё раз."));
+                else Notify(Lang.T("Файл готов. Перетащите панель ещё раз."));
             }
         }catch(Exception ex){Error(ex);}
     }

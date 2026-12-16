@@ -9,8 +9,9 @@ class Wave : FrameworkElement {
     public Action Change;
     public Action<int> Seek;
     int mode,anchor;double x0;
-    public static SolidColorBrush ColorOf(string hex){var b=(SolidColorBrush)new BrushConverter().ConvertFrom(hex);b.Freeze();return b;}
-    static readonly Brush orange=ColorOf("#FF955B"),dim=ColorOf("#545B70"),shade=ColorOf("#402B27"),grid=ColorOf("#414557"),fg=ColorOf("#ACAFBC");
+    static SolidColorBrush ColorOf(string hex){var b=(SolidColorBrush)new BrushConverter().ConvertFrom(hex);b.Freeze();return b;}
+    static readonly Brush bright=Brushes.White,dim=ColorOf("#858585"),shade=ColorOf("#303030"),
+        grid=ColorOf("#202020"),tick=ColorOf("#505050"),fg=ColorOf("#B5B5B5");
     public Wave(){Cursor=Cursors.Cross; SnapsToDevicePixels=true;}
     public void Full(){Left=A=0;WidthMs=B=Track.Length;InvalidateVisual();}
     public double X(int ms){return 9+(ms-Left)*(ActualWidth-18)/Math.Max(1,WidthMs);}
@@ -52,32 +53,46 @@ class Wave : FrameworkElement {
         if(w<30||h<30)return;
         dc.DrawRectangle(Brushes.Transparent,null,new Rect(0,0,w,h));
         double cy=(h-20)*.5;
+        double area=Track==null?h:h-20;
+        for(int i=0;i<=20;i++){
+            double x=Math.Round(9+(w-18)*i/20);
+            dc.DrawRectangle(grid,null,new Rect(x,0,1,area));
+            dc.DrawRectangle(tick,null,new Rect(x,0,1,i%5==0?7:3));
+        }
+        for(int i=1;i<=3;i++)
+            dc.DrawRectangle(grid,null,new Rect(0,Math.Round(area*i/4),w,1));
+        foreach(double x in new[]{0,w-1})
+            foreach(double y in new[]{0,area-1}){
+                dc.DrawRectangle(fg,null,new Rect(x==0?0:w-8,y,8,1));
+                dc.DrawRectangle(fg,null,new Rect(x,y==0?0:area-8,1,8));
+            }
         if(Track==null){
             for(int i=10;i<w-10;i+=4){
                 double v=Math.Pow(Math.Abs(i-w/2)/(w/2),4)*cy*(.28+.57*Math.Abs(Math.Sin(i*2.35)*Math.Cos(i*.044)));
-                dc.DrawRectangle(grid,null,new Rect(i,h/2-v,2,2*v+1));
+                if(v>1)dc.DrawRectangle(tick,null,new Rect(i,h/2-v,2,2*v+1));
             }return;
         }
         double x1=X(A),x2=X(B),lo=Math.Max(0,x1),hi=Math.Min(w,x2);
         if(hi>lo)dc.DrawRectangle(shade,null,new Rect(lo,0,hi-lo,h-20));
-        int step=WidthMs<20000?2:3;
+        const int step=3;
         for(int x=9;x<w-9;x+=step){
             int p=Math.Min(Track.Peaks.Length-1,T(x)/10),q=Math.Min(Track.Peaks.Length,(T(x+step)+9)/10);
             int peak=Track.Peaks[p];for(int i=p+1;i<q;i++)peak=Math.Max(peak,Track.Peaks[i]);
             double v=Math.Max(1,Math.Pow(peak/32768.0,.72)*(cy-9));
-            dc.DrawRectangle(x>=x1&&x<=x2?orange:dim,null,new Rect(x,cy-v,step-1,2*v));
+            dc.DrawRectangle(x>=x1&&x<=x2?bright:dim,null,new Rect(x,cy-v,step-1,2*v));
         }
-        for(int i=0;i<=5;i++){
-            int t=Left+(int)(WidthMs*(i/5.0));
-            string label=Audio.Stamp(t);if(WidthMs>10000)label=label.Split('.')[0];
+        for(int i=0;i<=4;i++){
+            int t=Left+(int)(WidthMs*(i/4.0));
+            string label=Audio.Stamp(t);if(WidthMs>10000 && t%1000==0)label=label.Split('.')[0];
             var ft=new FormattedText(label,CultureInfo.InvariantCulture,FlowDirection.LeftToRight,new Typeface("Consolas"),11,fg,VisualTreeHelper.GetDpi(this).PixelsPerDip);
             dc.DrawText(ft,new Point(Math.Max(6,Math.Min(w-ft.Width-6,X(t)-ft.Width/2)),h-17));
         }
         foreach(double x in new[]{x1,x2}){
             if(x<0||x>w)continue;
-            dc.DrawRectangle(orange,null,new Rect(x-1,0,2,h-20));
-            dc.DrawRoundedRectangle(orange,null,new Rect(x-6,cy-14,12,28),4,4);
-            dc.DrawRectangle(shade,null,new Rect(x-1,cy-6,2,12));
+            dc.DrawRectangle(bright,null,new Rect(x-1,0,2,h-20));
+            dc.DrawRectangle(bright,null,new Rect(x-6,cy-14,12,28));
+            dc.DrawRectangle(Brushes.Black,null,new Rect(x-2,cy-6,1,12));
+            dc.DrawRectangle(Brushes.Black,null,new Rect(x+1,cy-6,1,12));
         }
     }
 }

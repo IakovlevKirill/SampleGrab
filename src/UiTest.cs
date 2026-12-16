@@ -56,13 +56,13 @@ class UiTest {
             if((string)((Button)app.Win.FindName("Load")).Content!=(Options.Russian?"Найти":"Find") ||
                ((TextBlock)app.Win.FindName("BrowseCaption")).Text!=(Options.Russian?"Открыть файл":"Open file"))
                 throw new Exception("Localization failed");
-            Render(app,"initial.png",780,553);
+            Render(app,"initial.png",(int)app.Win.Width,(int)app.Win.Height);
             CheckOpening(app);
             var track=Audio.Open(Path.Combine(Audio.Tools,"Neon Loop.wav"),true,CancellationToken.None,Console.WriteLine);
             try{
                 app.Install(track);app.Wave.A=2000;app.Wave.B=6000;app.OnSelection();
-                Render(app,"sample.png",780,553);
-                Render(app,"small.png",700,540);
+                Render(app,"sample.png",(int)app.Win.Width,(int)app.Win.Height);
+                Render(app,"small.png",(int)app.Win.MinWidth,(int)app.Win.MinHeight);
                 var file=track.Save(app.Wave.A,app.Wave.B,false,CancellationToken.None);
                 var slider=(Slider)app.Win.FindName("Volume");
                 var mute=(Button)app.Win.FindName("Mute");
