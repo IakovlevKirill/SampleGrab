@@ -45,6 +45,21 @@ jobs:
           if ($p.ExitCode) { throw 'Inno Setup installation failed' }
           & "$inno\ISCC.exe" /Qp installer\SampleGrab.iss
           if ($LASTEXITCODE) { throw 'Setup build failed' }
+      - name: Install and verify the release on a clean runner
+        shell: powershell
+        run: |
+          $setup = (Get-Item build\SampleGrab-*-Windows-x64-Setup.exe).FullName
+          $dest = "$env:RUNNER_TEMP\SampleGrab"
+          $p = Start-Process $setup -Wait -PassThru -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LANG=ru /DIR=$dest"
+          if ($p.ExitCode) { throw "Setup failed: $($p.ExitCode)" }
+          foreach ($file in 'SampleGrab.exe','tools\Neon Loop.wav','tools\ffmpeg.exe','tools\ffprobe.exe','tools\yt-dlp.exe','tools\deno.exe') {
+            if ((Get-FileHash "$dest\$file").Hash -ne (Get-FileHash "build\$file").Hash) {
+              throw "Installed file mismatch: $file"
+            }
+          }
+          if (!(Select-String -Quiet -Path "$dest\preferences.ini" -Pattern 'Language=ru')) {
+            throw 'Setup did not apply the language'
+          }
       - name: Upload Windows packages
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

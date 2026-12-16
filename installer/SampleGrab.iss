@@ -66,7 +66,9 @@ Source: "..\src\Neon Loop.wav"; DestDir: "{app}\tools"; Flags: ignoreversion
 Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\THIRD_PARTY.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\README*.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\RELEASE.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\docs\*.png"; DestDir: "{app}\docs"; Flags: ignoreversion
+Source: "..\docs\startup.gif"; DestDir: "{app}\docs"; Flags: ignoreversion
 Source: "{tmp}\payload\yt-dlp.exe"; DestDir: "{app}\tools"; Flags: external ignoreversion; ExternalSize: 24000000
 Source: "{tmp}\payload\deno.exe"; DestDir: "{app}\tools"; Flags: external ignoreversion; ExternalSize: 105000000
 Source: "{tmp}\payload\ffmpeg.exe"; DestDir: "{app}\tools"; Flags: external ignoreversion; ExternalSize: 120000000
