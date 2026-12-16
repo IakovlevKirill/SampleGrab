@@ -33,7 +33,7 @@ unzip -p "$cache/deno.zip" deno > "$contents/Helpers/deno"
 unzip -p "$cache/ffmpeg.whl" imageio_ffmpeg/binaries/ffmpeg-macos-aarch64-v9.0 > "$contents/Helpers/ffmpeg"
 chmod +x "$contents"/Helpers/*
 cp macOS/Info.plist "$contents/"
-cp macOS/SampleGrab.icns "src/Neon Loop.wav" LICENSE THIRD_PARTY.md "$contents/Resources/"
+cp src/Signal.png macOS/SampleGrab.icns "src/Neon Loop.wav" LICENSE THIRD_PARTY.md "$contents/Resources/"
 swiftc -target arm64-apple-macosx13.0 -module-cache-path "$PWD/build/cache" \
     "${flags[@]}" macOS/*.swift -o "$contents/MacOS/SampleGrab"
 codesign --force --sign - "$bundle"

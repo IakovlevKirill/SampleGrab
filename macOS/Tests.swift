@@ -32,6 +32,25 @@ extension App {
         for bad in ["https://soundcloud.com.example.org/a/b","file:///tmp/x","https://youtube.com@bad.test/watch?v=aqz-KE-bpKQ"] {
             try check((try? sourceLink(bad)) == nil)
         }
+        if let layer = opening {
+            try check(layer.hitTest(.zero) == nil)
+            RunLoop.current.run(until:Date(timeIntervalSinceNow:0.15))
+            try check(layer.phase > 0 && layer.phase < 1)
+            RunLoop.current.run(until:Date(timeIntervalSinceNow:1.5))
+            try check(layer.superview == nil)
+        }
+        let preview = Opening(frame:editor.bounds)
+        editor.addSubview(preview)
+        preview.advance(0.48)
+        try shot("opening")
+        if ru && ProcessInfo.processInfo.environment["SAMPLEGRAB_PREVIEW"] == "1" {
+            for i in 0..<45 {
+                preview.advance(Double(i)/45)
+                try autoreleasepool { try shot(String(format:"intro-%02d",i)) }
+            }
+        }
+        preview.finish()
+        try check(preview.superview == nil)
         try shot("empty")
         let job = Job()
         editor.demoKey.performClick(nil)

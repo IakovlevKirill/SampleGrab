@@ -4,6 +4,7 @@ final class App: NSObject, NSApplicationDelegate {
     let editor = Editor(frame:NSRect(x:0,y:0,width:860,height:620))
     var window: NSWindow!
     var quitting = false
+    weak var opening: Opening?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         menu()
@@ -19,14 +20,22 @@ final class App: NSObject, NSApplicationDelegate {
         window.backgroundColor = ink
         window.contentView = editor
         editor.configure()
+        if !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+            let layer = Opening(frame:editor.bounds)
+            editor.addSubview(layer)
+            opening = layer
+            layer.play()
+        }
         window.center()
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps:true)
         #if TEST
         Timer.scheduledTimer(withTimeInterval:0.1,repeats:false) { _ in self.runTests() }
         #endif
-        NSEvent.addLocalMonitorForEvents(matching:.keyDown) { [weak self] event in
+        NSEvent.addLocalMonitorForEvents(matching:[.keyDown,.leftMouseDown,.rightMouseDown]) { [weak self] event in
             guard let self, self.window.isKeyWindow else { return event }
+            self.opening?.finish()
+            guard event.type == .keyDown else { return event }
             if event.keyCode == 53, let job = self.editor.job { job.cancel(); return nil }
             if event.keyCode == 49, !(self.window.firstResponder is NSTextView), event.modifierFlags.intersection([.command,.control,.option]).isEmpty {
                 if !event.isARepeat { self.editor.toggle() }
