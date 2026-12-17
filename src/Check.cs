@@ -36,6 +36,11 @@ class CheckApp {
             }
             var asset=new Release.Asset{name="SampleGrab-1.10.0-Windows-x64.zip",size=3,digest="sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"};
             var release=new Release{tag_name="v1.10.0",assets=new[]{asset}};
+            var serializer=new System.Web.Script.Serialization.JavaScriptSerializer();
+            var parsed=serializer.Deserialize<Release>(serializer.Serialize(release));
+            Assert(parsed.Package("1.9.9",true).digest==asset.digest);
+            parsed.assets[0].name="SampleGrab-1.10.0-Windows-x64-Setup.exe";
+            Assert(parsed.Package("1.9.9",false).size==3);
             Assert(release.Package("1.9.9",true)==asset && release.Package("1.10.0",true)==null);
             Release.Verify(new MemoryStream(System.Text.Encoding.UTF8.GetBytes("abc")),asset);
             bool rejected=false;

@@ -29,6 +29,8 @@ class Release {
         return asset;
     }
     static void Get(string url,Stream dest,long limit,CancellationToken cancel){
+        // A .NET Framework executable built with csc can default to legacy TLS.
+        ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
         var request=(HttpWebRequest)WebRequest.Create(url);
         var proxy=WinProxy.Read();
         if(proxy.Enabled && (proxy.Endpoint==null || proxy.Endpoint.Scheme!="http"))
