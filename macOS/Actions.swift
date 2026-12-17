@@ -13,12 +13,20 @@ extension Editor {
     }
     func refresh() {
         let idle = job == nil, ready = idle && wave.track != nil
-        for key in [paste,browse,proxy,recent,settings] { key.isEnabled = idle }
+        (superview as? Shell)?.select(page)
+        for item in [wave,volume,handle,url,start,end,paste,load,browse,minus,plus,fit,mute,play,stop,loop,wav,mp3,save] as [NSView] {
+            item.isHidden = page != .editor
+        }
+        if let form = section as? Settings {
+            for control in [form.update,form.language,form.automatic,form.proxy,form.intro] as [NSControl] { control.isEnabled = idle }
+            form.automatic.state = Release.automatic() ? .on : .off
+        }
+        for key in [paste,browse,proxy] { key.isEnabled = idle }
         for key in [minus,plus,fit,play,stop,loop,save,wav,mp3] { key.isEnabled = ready }
         url.isEnabled = idle
         start.isEnabled = ready
         end.isEnabled = ready
-        demoKey.isHidden = !idle || wave.track != nil
+        demoKey.isHidden = page != .editor || !idle || wave.track != nil
         wave.locked = !ready
         handle.ready = ready
         load.title = idle ? tr("Найти","Find") : tr("Отмена","Cancel")
@@ -28,18 +36,6 @@ extension Editor {
         window?.invalidateCursorRects(for:wave)
         window?.invalidateCursorRects(for:handle)
         needsDisplay = true
-    }
-    func toggleProxy() {
-        let alert = NSAlert()
-        alert.messageText = useProxy ? tr("Отключить прокси?","Disable proxy?") : tr("Использовать HTTP-прокси macOS?","Use the macOS HTTP proxy?")
-        alert.informativeText = tr("Для загрузки треков и обновлений. Настройки macOS не изменятся.","Used for track downloads and updates. macOS settings will stay unchanged.")
-        alert.addButton(withTitle:tr("Отмена","Cancel"))
-        alert.addButton(withTitle:"OK")
-        if alert.runModal() == .alertSecondButtonReturn {
-            useProxy.toggle()
-            UserDefaults.standard.set(useProxy,forKey:"proxy")
-            refresh()
-        }
     }
     func choose() {
         guard job == nil else { return }
@@ -80,6 +76,7 @@ extension Editor {
     }
     func open(_ input: URL) {
         guard job == nil else { return }
+        if page != .editor { navigate(.editor) }
         window?.makeFirstResponder(nil)
         let proxy = useProxy
         wave.stage = tr("Открываем запись…","Opening track…")

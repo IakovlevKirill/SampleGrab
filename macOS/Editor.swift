@@ -6,7 +6,9 @@ final class Editor: NSView, NSTextFieldDelegate {
     let pin = Key(), folder = Key(), paste = Key(), load = Key(), browse = Key(), demoKey = Key()
     let minus = Key(), plus = Key(), fit = Key(), mute = Key(), play = Key(), stop = Key(), loop = Key()
     let wav = Key(), mp3 = Key(), save = Key(), proxy = Key()
-    let recent = Key(), settings = Key()
+    var page: Page = .editor
+    var section: NSView?
+    var previousStatus: (String,Bool)?
     var history = History(defaults:.standard)
     var startupCheck: Job?
     var job: Job?
@@ -57,10 +59,6 @@ final class Editor: NSView, NSTextFieldDelegate {
         volume.toolTip = tr("Громкость прослушивания · колесо ±5%","Preview volume · scroll ±5%")
         start.toolTip = tr("Колесо ±10 мс · Shift ±1 мс","Scroll ±10 ms · Shift ±1 ms")
         end.toolTip = start.toolTip
-        key(settings,.normal,"gearshape",tr("Настройки","Settings")) { $0.showSettings() }
-        key(recent,.normal,"clock.arrow.circlepath",tr("История","History")) { editor in
-            editor.historyMenu().popUp(positioning:nil,at:NSPoint(x:0,y:editor.recent.bounds.maxY+4),in:editor.recent)
-        }
         key(pin,.icon,"pin",tr("Поверх всех окон","Always on top")) {
             $0.pin.on.toggle()
             $0.window?.level = $0.pin.on ? .floating : .normal
@@ -95,14 +93,14 @@ final class Editor: NSView, NSTextFieldDelegate {
         key(mp3,.format,nil,"MP3") { $0.format(true) }
         wav.on = true
         key(save,.normal,nil,tr("Сохранить","Save")) { $0.export(drag:false) }
-        key(proxy,.link,nil,tr("HTTP-прокси macOS","macOS HTTP proxy")) { $0.toggleProxy() }
+        key(proxy,.link,nil,tr("HTTP-прокси macOS","macOS HTTP proxy")) { $0.showSettings() }
         setVolume(UserDefaults.standard.object(forKey:"volume") as? Int ?? 80, persist:false)
         refresh()
     }
     private func key(_ key: Key, _ style: Key.Style, _ glyph: String?, _ caption: String, _ action: @escaping (Editor) -> Void) {
         key.style = style
         key.glyph = glyph
-        key.title = (glyph == nil || key == settings || key == recent || key == browse || key == demoKey) ? caption : ""
+        key.title = (glyph == nil || key == browse || key == demoKey) ? caption : ""
         key.toolTip = caption
         key.setAccessibilityLabel(caption)
         key.isBordered = false
@@ -121,8 +119,7 @@ final class Editor: NSView, NSTextFieldDelegate {
         func place(_ v: NSView, _ x: CGFloat, _ y: CGFloat, _ width: CGFloat, _ height: CGFloat) {
             v.frame = NSRect(x:x,y:y,width:width,height:height)
         }
-        place(settings,w-343,18,118,32)
-        place(recent,w-217,18,104,32)
+        if let section { place(section,23,68,w-46,h-108) }
         place(pin,w-98,18,34,32)
         place(folder,w-58,18,34,32)
         place(url,62,81,w-397,20)
@@ -151,16 +148,14 @@ final class Editor: NSView, NSTextFieldDelegate {
     override func draw(_ dirty: NSRect) {
         let w = bounds.width, h = bounds.height
         box(bounds,ink)
-        for i in -2...2 {
-            let height = CGFloat(36-abs(i)*12)
-            let x = 119 + CGFloat(i)*7.5-height/8
-            shape([NSPoint(x:x,y:34+height/2),NSPoint(x:x+5,y:34+height/2),
-                   NSPoint(x:x+5+height/4,y:34-height/2),NSPoint(x:x+height/4,y:34-height/2)],white)
-        }
-        label("SAMPLE",NSRect(x:151,y:14,width:110,height:40),22,white,.black)
-        label("GRAB",NSRect(x:244,y:14,width:80,height:40),22,white,.light)
-        hatch(x:326,y:30,count:6,height:8,color:soft)
-        box(NSRect(x:384,y:34,width:w-739,height:1),line)
+        label(page.title,NSRect(x:23,y:0,width:175,height:68),23,white,.bold)
+        hatch(x:195,y:30,count:6,height:8,color:soft)
+        box(NSRect(x:250,y:34,width:w-363,height:1),line)
+        if error { label("[!]",NSRect(x:23,y:h-40,width:24,height:40),11,white,.bold,mono:true) }
+        else { box(NSRect(x:24,y:h-23,width:6,height:6),white) }
+        let offset: CGFloat = error ? 50 : 40
+        label(status,NSRect(x:offset,y:h-40,width:w-offset-154,height:40),11,error ? white : soft)
+        guard page == .editor else { return }
         let input = NSRect(x:23,y:68,width:w-317,height:44)
         box(input,panelFill)
         outline(input,url.currentEditor() == nil ? line : white)
@@ -195,9 +190,5 @@ final class Editor: NSView, NSTextFieldDelegate {
             }
         }
         outline(NSRect(x:23,y:h-96,width:130,height:56),line)
-        if error { label("[!]",NSRect(x:23,y:h-40,width:24,height:40),11,white,.bold,mono:true) }
-        else { box(NSRect(x:24,y:h-23,width:6,height:6),white) }
-        let offset: CGFloat = error ? 50 : 40
-        label(status,NSRect(x:offset,y:h-40,width:w-offset-154,height:40),11,error ? white : soft)
     }
 }

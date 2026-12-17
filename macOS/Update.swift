@@ -135,6 +135,7 @@ extension Editor {
         let alert = updateAlert(release,asset,suppressed:!Release.automatic())
         let result = alert.runModal()
         Release.suppress(alert.suppressionButton?.state == .on)
+        refresh()
         guard result == .alertSecondButtonReturn else {
             notify(tr("Обновление доступно в настройках.","Update is available in Settings."))
             return

@@ -52,6 +52,7 @@ final class Key: NSButton {
     var glyph: String?
     var on = false { didSet { needsDisplay = true } }
     var click: () -> Void = {}
+    var navigation = false
     private var hover = false
     override var isFlipped: Bool { true }
     override var acceptsFirstResponder: Bool { isEnabled }
@@ -68,6 +69,16 @@ final class Key: NSButton {
         let lit = on || style == .primary
         let fg = lit ? ink : !isEnabled ? gray(117) : style == .normal || hover ? white : soft
         let down = isHighlighted && isEnabled
+        if navigation {
+            if lit || hover {
+                (lit ? white : gray(40)).setFill()
+                NSBezierPath(roundedRect:bounds,xRadius:9,yRadius:9).fill()
+            }
+            if let glyph { symbol(glyph,in:NSRect(x:0,y:0,width:44,height:bounds.height),size:16,color:fg) }
+            if !title.isEmpty { label(title,NSRect(x:47,y:0,width:bounds.width-48,height:bounds.height),14,fg,.semibold) }
+            if window?.firstResponder === self { outline(bounds.insetBy(dx:4,dy:4),fg) }
+            return
+        }
         if lit {
             box(bounds, !isEnabled ? gray(117) : down ? gray(163) : hover ? gray(216) : white)
         } else if style == .normal || (hover && isEnabled && style != .link) {

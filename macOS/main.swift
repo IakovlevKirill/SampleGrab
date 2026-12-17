@@ -2,27 +2,28 @@ import AppKit
 
 final class App: NSObject, NSApplicationDelegate {
     let editor = Editor(frame:NSRect(x:0,y:0,width:860,height:620))
+    lazy var shell = Shell(editor:editor)
     var window: NSWindow!
     var quitting = false
     weak var opening: Opening?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         menu()
-        window = NSWindow(contentRect:editor.bounds, styleMask:[.titled,.closable,.miniaturizable,.resizable,.fullSizeContentView],
+        window = NSWindow(contentRect:shell.bounds, styleMask:[.titled,.closable,.miniaturizable,.resizable,.fullSizeContentView],
                           backing:.buffered,defer:false)
         window.title = "SampleGrab"
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
         window.titlebarSeparatorStyle = .none
         window.isReleasedWhenClosed = false
-        window.minSize = NSSize(width:750,height:560)
+        window.minSize = NSSize(width:814,height:560)
         window.appearance = NSAppearance(named:.darkAqua)
         window.backgroundColor = ink
-        window.contentView = editor
+        window.contentView = shell
         editor.configure()
         if !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion && !UserDefaults.standard.bool(forKey:"skipIntro") {
-            let layer = Opening(frame:editor.bounds)
-            editor.addSubview(layer)
+            let layer = Opening(frame:shell.bounds)
+            shell.addSubview(layer)
             opening = layer
             layer.play()
         }
@@ -39,7 +40,8 @@ final class App: NSObject, NSApplicationDelegate {
             self.opening?.finish()
             guard event.type == .keyDown else { return event }
             if event.keyCode == 53, let job = self.editor.job { job.cancel(); return nil }
-            if event.keyCode == 49, !(self.window.firstResponder is NSTextView), event.modifierFlags.intersection([.command,.control,.option]).isEmpty {
+            if event.keyCode == 53, self.editor.page != .editor { self.editor.navigate(.editor); return nil }
+            if self.editor.page == .editor, event.keyCode == 49, !(self.window.firstResponder is NSTextView), event.modifierFlags.intersection([.command,.control,.option]).isEmpty {
                 if !event.isARepeat { self.editor.toggle() }
                 return nil
             }
@@ -72,10 +74,10 @@ final class App: NSObject, NSApplicationDelegate {
         edit.addItem(withTitle:tr("Выделить всё","Select All"),action:#selector(NSText.selectAll(_:)),keyEquivalent:"a")
     }
     @objc func choose() { editor.choose() }
-    @objc func save() { editor.export(drag:false) }
+    @objc func save() { if editor.page == .editor { editor.export(drag:false) } }
     @objc func paste() {
         if let field = window.firstResponder as? NSTextView { field.pasteAsPlainText(nil) }
-        else if editor.job == nil { editor.paste.click() }
+        else if editor.job == nil && editor.page == .editor { editor.paste.click() }
     }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {

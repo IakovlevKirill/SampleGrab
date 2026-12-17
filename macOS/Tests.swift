@@ -20,9 +20,9 @@ extension App {
             if !ok { throw Failure("Test failed at line \(line)") }
         }
         func shot(_ name: String) throws {
-            editor.layoutSubtreeIfNeeded()
-            guard let rep = editor.bitmapImageRepForCachingDisplay(in:editor.bounds) else { throw Failure("No display") }
-            editor.cacheDisplay(in:editor.bounds,to:rep)
+            shell.layoutSubtreeIfNeeded()
+            guard let rep = shell.bitmapImageRepForCachingDisplay(in:shell.bounds) else { throw Failure("No display") }
+            shell.cacheDisplay(in:shell.bounds,to:rep)
             let path = name + (ru ? "-ru.png" : "-en.png")
             try rep.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:path))
         }
@@ -70,12 +70,7 @@ extension App {
         Release.suppress(false,in:defaults)
         try check(Release.automatic(in:defaults))
         let settings = Settings(defaults:defaults)
-        settings.dialog.layout()
-        if let view = settings.dialog.window.contentView, let rep = view.bitmapImageRepForCachingDisplay(in:view.bounds) {
-            view.cacheDisplay(in:view.bounds,to:rep)
-            try rep.representation(using:.png,properties:[:])?.write(to:URL(fileURLWithPath:ru ? "settings-ru.png":"settings-en.png"))
-        }
-        try check(settings.dialog.informativeText.contains(Release.installed) && settings.automatic.state == .on)
+        try check(settings.automatic.state == .on)
         settings.automatic.state = .off
         settings.proxy.state = .on
         settings.intro.state = .off
@@ -93,8 +88,8 @@ extension App {
         editor.history.remember(recent,title:"Updated")
         let reloaded = History(defaults:defaults).entries
         try check(reloaded.count == 20 && reloaded.first?.title == "Updated" && reloaded.filter { $0.input == recent }.count == 1)
-        try check(editor.historyMenu().items.first?.representedObject as? URL == recent)
-        editor.clearHistory()
+        try check(HistoryPage(history:editor.history).items.first?.input == recent)
+        editor.history.clear()
         try check(editor.history.entries.isEmpty)
         if let layer = opening {
             try check(layer.hitTest(.zero) == nil)
@@ -103,8 +98,8 @@ extension App {
             RunLoop.current.run(until:Date(timeIntervalSinceNow:1.5))
             try check(layer.superview == nil)
         }
-        let preview = Opening(frame:editor.bounds)
-        editor.addSubview(preview)
+        let preview = Opening(frame:shell.bounds)
+        shell.addSubview(preview)
         preview.advance(0.48)
         try shot("opening")
         if ru && ProcessInfo.processInfo.environment["SAMPLEGRAB_PREVIEW"] == "1" {
@@ -156,6 +151,16 @@ extension App {
         try check(editor.wave.selection == 2000..<6000)
         editor.wave.zoom(0.5)
         try check(editor.wave.view.count == 8000)
+        editor.navigate(.settings)
+        try check(editor.section is Settings && editor.wave.isHidden)
+        try shot("settings")
+        editor.history.remember(try sourceLink("https://www.tiktok.com/@artist/video/123456789"),title:"Night Loop")
+        editor.history.remember(try sourceLink("https://soundcloud.com/artist/track"),title:"Neon Loop")
+        editor.navigate(.history)
+        try check((editor.section as? HistoryPage)?.items.count == 2)
+        try shot("history")
+        editor.navigate(.editor)
+        try check(editor.wave.track === track && !editor.wave.isHidden && editor.wave.selection == 2000..<6000 && editor.wave.view.count == 8000)
         editor.wave.zoom(2)
         editor.setVolume(80,persist:false)
         try shot("sample")
