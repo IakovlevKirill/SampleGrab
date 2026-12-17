@@ -175,7 +175,10 @@
         <Button Name="Fit" Content="Весь трек" FontSize="12" Height="28" Padding="11,0" ToolTip="Показать весь трек и выбрать его целиком" Margin="7,0,0,0"/>
        </StackPanel>
        <Path Stroke="{StaticResource Accent}" StrokeThickness="2" Data="M1,6 V12 M5,3 V15 M9,0 V18 M13,5 V13 M17,7 V11" VerticalAlignment="Center" Margin="0,0,10,0"/>
+       <StackPanel VerticalAlignment="Center">
        <TextBlock Name="Track" Text="Выберите источник звука" FontWeight="SemiBold" FontSize="16" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,12,0"/>
+       <TextBlock Name="Stats" FontFamily="Consolas" Foreground="{StaticResource Soft}" FontSize="13" Margin="0,2,10,0" TextTrimming="CharacterEllipsis" Visibility="Collapsed"/>
+       </StackPanel>
       </DockPanel>
       <Grid Grid.Row="1" Name="WaveBox" ClipToBounds="True" Background="{StaticResource Ink}">
        <Grid Name="WaveHost"/>

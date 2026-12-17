@@ -146,6 +146,7 @@ final class Job {
             }
             report(tr("Подготовка звуковой волны…", "Preparing waveform…"), nil)
             try run("ffmpeg", ["-nostdin","-v","error","-protocol_whitelist","file,crypto,data","-i",file.path,
+                "-print_graphs_format","flat","-print_graphs_file","source.txt",
                 "-map","0:a:0","-t","7201","-ac","2","-ar","44100","-c:a","pcm_s16le","audio.wav"], in: folder)
             if !input.isFileURL { try? fm.removeItem(at: file) }
             return try Track(folder: folder, title: title, job: self)
@@ -185,6 +186,7 @@ final class Track {
     let folder, file: URL
     let title: String
     let length: Int
+    let analysis: Analysis
     let peaks: [CGFloat]
     init(folder: URL, title: String, job: Job) throws {
         self.folder = folder
@@ -196,6 +198,7 @@ final class Track {
             throw Failure(tr("Нужна запись от 10 мс до 2 часов.", "Choose a recording between 10 ms and 2 hours."))
         }
         var values = [CGFloat]()
+        var envelope = [Double]()
         while audio.framePosition < audio.length {
             try job.check()
             try audio.read(into: block)
@@ -205,10 +208,13 @@ final class Track {
                 for i in start..<min(start + 441, Int(block.frameLength)) {
                     value = max(value, abs(data[0][i]), abs(data[1][i]))
                 }
+                if envelope.count < 12000 { envelope.append(Double(value)) }
                 values.append(pow(CGFloat(value), 0.72))
             }
         }
         peaks = values
+        analysis = Analysis(folder:folder,peaks:envelope)
+        try job.check()
     }
     deinit { try? fm.removeItem(at: folder) }
 }

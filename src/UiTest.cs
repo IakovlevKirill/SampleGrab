@@ -63,6 +63,8 @@ class UiTest {
             CheckOpening(app);
             var track=Audio.Open(Path.Combine(Audio.Tools,"Neon Loop.wav"),true,CancellationToken.None,Console.WriteLine);
             try{
+                if(track.Stats.Bpm!=120 || track.Stats.Rate!=44100 || track.Stats.Channels!=2)
+                    throw new Exception("Unexpected analysis "+track.Stats.Summary);
                 app.Install(track);app.Wave.A=2000;app.Wave.B=6000;app.OnSelection();
                 Render(app,"sample.png",(int)app.Win.Width,(int)app.Win.Height);
                 Render(app,"small.png",(int)app.Win.MinWidth,(int)app.Win.MinHeight);

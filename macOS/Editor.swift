@@ -162,7 +162,12 @@ final class Editor: NSView, NSTextFieldDelegate {
         shape([NSPoint(x:23.5,y:156),NSPoint(x:23.5,y:144.5),NSPoint(x:39.5,y:128.5),NSPoint(x:77,y:128.5)],nil,white)
         shape([NSPoint(x:w-23.5,y:h-140),NSPoint(x:w-23.5,y:h-128.5),NSPoint(x:w-39.5,y:h-112.5),NSPoint(x:w-77,y:h-112.5)],nil,white)
         symbol("waveform",in:NSRect(x:39,y:128,width:20,height:54),size:15,color:white)
-        label(wave.track?.title ?? tr("Выберите источник звука","Choose an audio source"),NSRect(x:69,y:128,width:w-285,height:54),16,white,.semibold)
+        if let track = wave.track {
+            label(track.title,NSRect(x:69,y:133,width:w-285,height:24),16,white,.semibold)
+            label(track.analysis.summary,NSRect(x:69,y:156,width:w-285,height:19),12,soft,.medium,mono:true)
+        } else {
+            label(tr("Выберите источник звука","Choose an audio source"),NSRect(x:69,y:128,width:w-285,height:54),16,white,.semibold)
+        }
         label("\(volume.value)%",NSRect(x:192,y:h-246,width:42,height:42),12,white,mono:true)
         let hint = w < 790 ? tr("Выделение мышью","Drag to select") : tr("Мышь — выделение  ·  Колесо — масштаб","Drag to select  ·  Scroll to zoom")
         label(hint,NSRect(x:234,y:h-246,width:w-472,height:42),11,soft,align:.center)

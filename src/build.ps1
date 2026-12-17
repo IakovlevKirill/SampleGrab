@@ -6,18 +6,18 @@ $fw="$env:windir\Microsoft.NET\Framework64\v4.0.30319"
 $target=(New-Item -ItemType Directory -Force ..\build).FullName
 $tools=(New-Item -ItemType Directory -Force ..\build\tools).FullName
 Copy-Item 'Neon Loop.wav' $tools -Force
-& "$fw\csc.exe" /target:exe /nologo /optimize+ /platform:x64 /codepage:65001 /r:System.IO.Compression.dll "/out:$target\Fetch.exe" ..\installer\Fetch.cs Language.cs Audio.cs
+& "$fw\csc.exe" /target:exe /nologo /optimize+ /platform:x64 /codepage:65001 /r:System.IO.Compression.dll "/out:$target\Fetch.exe" ..\installer\Fetch.cs Language.cs Audio.cs Analysis.cs
 if($LASTEXITCODE){throw 'Dependency helper build failed'}
 if($Fetch -or $Portable){
     $mode=if($Proxy){'proxy'}else{'direct'}
     & "$target\Fetch.exe" $tools "$target\packages" $mode all
     if($LASTEXITCODE){throw "Dependency failure $LASTEXITCODE"}
 }
-$common=@('/nologo','/optimize+','/platform:x64','/codepage:65001',"/r:$fw\WPF\PresentationFramework.dll","/r:$fw\WPF\PresentationCore.dll","/r:$fw\WPF\WindowsBase.dll","/r:$fw\System.Xaml.dll",'/resource:Main.xaml,Main.xaml','/resource:Signal.png,Signal.png','Opening.cs','Audio.cs','Language.cs','Wave.cs','App.cs')
+$common=@('/nologo','/optimize+','/platform:x64','/codepage:65001',"/r:$fw\WPF\PresentationFramework.dll","/r:$fw\WPF\PresentationCore.dll","/r:$fw\WPF\WindowsBase.dll","/r:$fw\System.Xaml.dll",'/resource:Main.xaml,Main.xaml','/resource:Signal.png,Signal.png','Opening.cs','Audio.cs','Analysis.cs','Language.cs','Wave.cs','App.cs')
 & "$fw\csc.exe" /target:winexe /win32icon:SampleGrab.ico "/out:$target\SampleGrab.exe" @common
 if($LASTEXITCODE){throw 'Build failed'}
 if($Test){
- & "$fw\csc.exe" /target:exe /nologo /optimize+ /platform:x64 /codepage:65001 "/out:$target\check.exe" Check.cs Language.cs Audio.cs
+ & "$fw\csc.exe" /target:exe /nologo /optimize+ /platform:x64 /codepage:65001 "/out:$target\check.exe" Check.cs Language.cs Audio.cs Analysis.cs
  if($LASTEXITCODE){throw 'Unit test build failed'}
  & "$target\check.exe"
  if($LASTEXITCODE){throw 'Unit tests failed'}

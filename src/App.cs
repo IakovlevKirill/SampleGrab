@@ -234,6 +234,8 @@ class App {
     public void Install(Audio audio){
         Wave.Track=audio;Wave.Full();OnSelection();
         Label("Track").Text=audio.Title;
+        Label("Stats").Text=audio.Stats.Summary;
+        Label("Stats").Visibility=Visibility.Visible;
         Label("Track").ToolTip=audio.Source+"  ·  "+audio.Title;
         Notify(audio.Source+Lang.T("   ·   Пробел — слушать выделение. Тяните за края, чтобы уточнить границы."));Refresh();
     }

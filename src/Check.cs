@@ -28,6 +28,12 @@ class CheckApp {
                 Assert(Audio.CheckLink(link)=="TikTok" && !Audio.CleanLink(link).Contains("?"));
             foreach(string link in new[]{"https://www.tiktok.com/@artist", "https://www.tiktok.com/@abc/live", "https://vm.tiktok.com.evil.test/ABC", "https://www.tiktok.com/@a/video/123/extra", "https://evil@vm.tiktok.com/ABC", "https://tiktok.com/music/123", "https://vm.tiktok.com/a/b"})
                 Assert(Audio.CheckLink(link)==null);
+            Assert(Analysis.Tempo(new double[600])==null && Analysis.Tempo(new double[30])==null);
+            foreach(int bpm in new[]{90,100,128,150,160}){
+                var pulse=new double[2000];
+                for(int i=1;i<=25;i++)pulse[(int)Math.Round(i*6000.0/bpm,MidpointRounding.AwayFromZero)]=1;
+                Assert(Math.Abs((Analysis.Tempo(pulse)??0)-bpm)<=2);
+            }
             foreach(string path in args){
                 var audio=Audio.Open(path,File.Exists(path),CancellationToken.None,Console.WriteLine);
                 try{

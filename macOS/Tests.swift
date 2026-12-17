@@ -57,13 +57,31 @@ extension App {
         preview.finish()
         try check(preview.superview == nil)
         try shot("empty")
+        if let link = ProcessInfo.processInfo.environment["SAMPLEGRAB_TEST_TIKTOK"] {
+            let video = try Job().open(sourceLink(link))
+            try check(video.length > 0 && !video.peaks.isEmpty)
+            print("TikTok OK",video.length)
+        }
         let job = Job()
+        if let file = ProcessInfo.processInfo.environment["SAMPLEGRAB_TEST_MONO_48K"] {
+            let mono = try job.open(URL(fileURLWithPath:file))
+            print(mono.analysis.summary)
+            try check(mono.analysis.rate == 48000 && mono.analysis.channels == 1)
+        }
         editor.demoKey.performClick(nil)
         let deadline = Date(timeIntervalSinceNow:20)
         while editor.job != nil && Date() < deadline {
             RunLoop.current.run(until: Date(timeIntervalSinceNow:0.025))
         }
         guard let track = editor.wave.track else { throw Failure(editor.status) }
+        print(track.analysis.summary)
+        try check(track.analysis.bpm == 120 && track.analysis.rate == 44100 && track.analysis.channels == 2)
+        try check(Analysis.tempo(Array(repeating:0,count:600)) == nil && Analysis.tempo([1,0]) == nil)
+        for bpm in [90,100,128,150,160] {
+            var pulse = [Double](repeating:0,count:2000)
+            for i in 1...25 { pulse[Int((Double(i)*6000/Double(bpm)).rounded())] = 1 }
+            try check(abs((Analysis.tempo(pulse) ?? 0) - bpm) <= 2)
+        }
         try check(track.length == 16000 && track.peaks.count == 1600)
         try check(editor.demoKey.isHidden && editor.play.isEnabled && editor.handle.ready)
         let status = editor.status

@@ -59,6 +59,7 @@ class Audio {
     public string Folder, Pcm, Title, Source;
     public int Length;
     public int[] Peaks;
+    public Analysis Stats;
     public const int Rate=44100, Stride=441;
     public static int Frame(int ms){return (int)((long)ms*Rate/1000);}
     public static string Stamp(int t){return String.Format("{0:00}:{1:00}.{2:000}",t/60000,t/1000%60,t%1000);}
@@ -185,7 +186,8 @@ class Audio {
             if(String.IsNullOrWhiteSpace(title))title=Path.GetFileNameWithoutExtension(file);
             report(Lang.T("Подготовка звуковой волны…"));
             string pcm=Path.Combine(dir,"audio.raw");
-            Run("ffmpeg",dir,ct,null,"-nostdin","-v","error","-protocol_whitelist","file,crypto,data","-i",file,"-map","0:a:0","-t","7201","-ac","2","-ar","44100","-f","s16le",pcm);
+            Run("ffmpeg",dir,ct,null,"-nostdin","-v","error","-protocol_whitelist","file,crypto,data","-i",file,"-print_graphs_format","flat","-print_graphs_file","source.txt",
+                "-map","0:a:0","-t","7201","-ac","2","-ar","44100","-f","s16le",pcm);
             if(!local)File.Delete(file);
             long frames=new FileInfo(pcm).Length/4;
             if(frames<441 || frames>7200L*Rate) throw new IOException(Lang.T("Нужна запись длиной от 0,01 секунды до 2 часов."));
@@ -204,7 +206,9 @@ class Audio {
                     }
                 }
             }
-            return new Audio{Folder=dir,Pcm=pcm,Title=title.Trim(),Source=src,Length=(int)((frames*1000+Rate-1)/Rate),Peaks=peaks};
+            var stats=new Analysis(dir,peaks);
+            ct.ThrowIfCancellationRequested();
+            return new Audio{Stats=stats,Folder=dir,Pcm=pcm,Title=title.Trim(),Source=src,Length=(int)((frames*1000+Rate-1)/Rate),Peaks=peaks};
         }catch{Clear(dir);throw;}
     }
     public static void Clear(string dir){
