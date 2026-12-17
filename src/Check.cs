@@ -24,6 +24,10 @@ class CheckApp {
             Assert(Audio.CheckLink("https://soundcloud.com.example.org/test/song")==null);
             Assert(Audio.CheckLink("file:///C:/test.mp3")==null);
             Assert(Audio.CheckLink("https://youtube.com@bad.test/watch?v=aqz-KE-bpKQ")==null);
+            foreach(string link in new[]{"https://www.tiktok.com/@artist.name/video/123456789?is_from_webapp=1", "https://vm.tiktok.com/ZTR45GpSF/", "https://vt.tiktok.com/ZSe4FqkKd", "https://tiktok.com/t/ZTRC5xgJp", "https://m.tiktok.com/share/video/1234"})
+                Assert(Audio.CheckLink(link)=="TikTok" && !Audio.CleanLink(link).Contains("?"));
+            foreach(string link in new[]{"https://www.tiktok.com/@artist", "https://www.tiktok.com/@abc/live", "https://vm.tiktok.com.evil.test/ABC", "https://www.tiktok.com/@a/video/123/extra", "https://evil@vm.tiktok.com/ABC", "https://tiktok.com/music/123", "https://vm.tiktok.com/a/b"})
+                Assert(Audio.CheckLink(link)==null);
             foreach(string path in args){
                 var audio=Audio.Open(path,File.Exists(path),CancellationToken.None,Console.WriteLine);
                 try{

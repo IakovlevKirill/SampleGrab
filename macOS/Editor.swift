@@ -37,7 +37,7 @@ final class Editor: NSView, NSTextFieldDelegate {
             f.action = #selector(submit(_:))
             addSubview(f)
         }
-        let hint = tr("Ссылка на YouTube или SoundCloud","YouTube or SoundCloud link")
+        let hint = tr("Ссылка на YouTube, TikTok или SoundCloud","YouTube, TikTok or SoundCloud link")
         url.placeholderAttributedString = NSAttributedString(string:hint, attributes:[.foregroundColor:soft])
         url.setAccessibilityLabel(hint)
         start.setAccessibilityLabel(tr("Начало","Start"))

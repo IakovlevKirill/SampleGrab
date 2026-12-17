@@ -208,7 +208,7 @@ class App {
         Get<FrameworkElement>("Loading").Visibility=!idle&&!exporting?Visibility.Visible:Visibility.Collapsed;
         Get<FrameworkElement>("WaveHost").Opacity=idle||exporting?1:.14;
         Btn("Load").Content=idle?Lang.T("Найти"):Lang.T("Отмена");
-        Btn("Load").ToolTip=idle?Lang.T("Загрузить аудио по ссылке YouTube или SoundCloud"):Lang.T("Отменить операцию");
+        Btn("Load").ToolTip=idle?Lang.T("Загрузить аудио по ссылке YouTube, TikTok или SoundCloud"):Lang.T("Отменить операцию");
         SelectButton("Loop",loop);
         SelectButton("Wav",!mp3);
         SelectButton("Mp3",mp3);

@@ -29,7 +29,12 @@ extension App {
         try check(milliseconds("1:07.53") == 67530 && milliseconds("00:60") == nil && milliseconds("0,005") == 5)
         _ = try sourceLink("youtu.be/aqz-KE-bpKQ")
         _ = try sourceLink("https://soundcloud.com/artist/track")
-        for bad in ["https://soundcloud.com.example.org/a/b","file:///tmp/x","https://youtube.com@bad.test/watch?v=aqz-KE-bpKQ"] {
+        for link in ["https://www.tiktok.com/@artist.name/video/123456789?is_from_webapp=1", "https://vm.tiktok.com/ZTR45GpSF/", "https://vt.tiktok.com/ZSe4FqkKd", "https://tiktok.com/t/ZTRC5xgJp", "https://m.tiktok.com/share/video/1234"] {
+            let clean = try sourceLink(link)
+            try check(clean.query == nil && clean.host!.hasSuffix(".tiktok.com"))
+        }
+        for bad in ["https://www.tiktok.com/@artist", "https://www.tiktok.com/@abc/live", "https://vm.tiktok.com.evil.test/ABC", "https://www.tiktok.com/@a/video/123/extra", "https://evil@vm.tiktok.com/ABC", "https://tiktok.com/music/123", "https://vm.tiktok.com/a/b",
+                    "https://soundcloud.com.example.org/a/b","file:///tmp/x","https://youtube.com@bad.test/watch?v=aqz-KE-bpKQ"] {
             try check((try? sourceLink(bad)) == nil)
         }
         if let layer = opening {

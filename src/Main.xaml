@@ -157,7 +157,7 @@
     <Grid>
      <TextBox Name="Url" Background="{StaticResource Panel}" Padding="38,0,42,0" MaxLength="4096" AllowDrop="False"/>
      <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE71B;" Foreground="{StaticResource Soft}" Margin="14,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
-     <TextBlock Name="Hint" Text="Ссылка на YouTube или SoundCloud" Foreground="{StaticResource Soft}" Margin="41,0,42,0" IsHitTestVisible="False" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+     <TextBlock Name="Hint" Text="Ссылка на YouTube, TikTok или SoundCloud" Foreground="{StaticResource Soft}" Margin="41,0,42,0" IsHitTestVisible="False" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
      <Button Name="Paste" Style="{StaticResource Icon}" HorizontalAlignment="Right" Margin="0,0,6,0" ToolTip="Вставить ссылку из буфера обмена" Content="&#xE77F;"/>
     </Grid>
    </DockPanel>

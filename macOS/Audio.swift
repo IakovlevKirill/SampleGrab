@@ -22,7 +22,7 @@ func milliseconds(_ input: String) -> Int? {
 }
 
 func sourceLink(_ input: String) throws -> URL {
-    let bad = Failure(tr("Нужна ссылка на один ролик YouTube или трек SoundCloud.", "Enter a YouTube video or SoundCloud track URL."))
+    let bad = Failure(tr("Нужна ссылка на ролик YouTube, TikTok или трек SoundCloud.", "Enter a YouTube, TikTok or SoundCloud URL."))
     let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
     guard text.rangeOfCharacter(from: .whitespacesAndNewlines) == nil, !text.contains("\\"),
           let url = URL(string: text.contains("://") ? text : "https://" + text),
@@ -35,6 +35,13 @@ func sourceLink(_ input: String) throws -> URL {
         let id = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "v" })?.value
         if url.path == "/watch" && video(id) { return url }
         if path.count == 2 && ["shorts","embed","live"].contains(path.first!) && video(path.last) { return url }
+    case "tiktok.com", "www.tiktok.com", "m.tiktok.com", "vm.tiktok.com", "vt.tiktok.com":
+        let short = host == "vm.tiktok.com" || host == "vt.tiktok.com"
+        let pattern = short ? #"^/[a-zA-Z0-9_]+/?$"# : #"^/(?:@[\w.-]+/video/[0-9]+|share/video/[0-9]+|t/[a-zA-Z0-9_]+)/?$"#
+        guard let path = URLComponents(url:url,resolvingAgainstBaseURL:false)?.percentEncodedPath,
+              path.range(of:pattern,options:.regularExpression) != nil,
+              let clean = URL(string:"https://" + (short ? host : "www.tiktok.com") + path) else { throw bad }
+        return clean
     case "youtu.be": if path.count == 1 && video(path.first) { return url }
     case "soundcloud.com","www.soundcloud.com","m.soundcloud.com","api.soundcloud.com","api-v2.soundcloud.com":
         if path.count >= 2 && path.dropFirst().first != "sets" { return url }
@@ -121,17 +128,21 @@ final class Job {
             if !input.isFileURL {
                 let link = try sourceLink(input.absoluteString)
                 report(tr("Подключение…", "Connecting…"), nil)
-                try run("yt-dlp", ["--ignore-config","--no-playlist","--no-cache-dir","--no-simulate","--newline","--progress",
+                // Use the video's own mix, including voiceovers, instead of a separate music asset.
+                let tiktok = link.host?.hasSuffix(".tiktok.com") == true
+                let extractors = tiktok ? ["--use-extractors","TikTok,vm.tiktok"] : []
+                try run("yt-dlp", extractors + ["--ignore-config","--no-plugin-dirs","--no-playlist","--playlist-items","1","--no-cache-dir","--no-simulate","--newline","--progress",
                     "--progress-delta","0.3","--socket-timeout","20","--max-filesize","512M",
                     "--match-filter","!is_live & duration <=? 7200","--js-runtimes","deno:" + tools.appendingPathComponent("deno").path,
                     "--proxy",proxy ? try proxyURL() : "","--print-to-file","%(title)s","title.txt",
-                    "-f","ba/b","-o","input.%(ext)s","--",link.absoluteString], in: folder)
+                    "-f",tiktok ? "b" : "ba/b","-o","input.%(ext)s","--",link.absoluteString], in: folder)
                 let items = try fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
                 guard let downloaded = items.first(where: { $0.deletingPathExtension().lastPathComponent == "input" && $0.pathExtension != "part" }) else {
                     throw Failure(tr("Нет аудио. Проверьте ссылку и размер файла.", "No audio. Check the URL and file size."))
                 }
                 file = downloaded
                 title = try String(contentsOf: folder.appendingPathComponent("title.txt"), encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)
+                if title.isEmpty { title = link.lastPathComponent }
             }
             report(tr("Подготовка звуковой волны…", "Preparing waveform…"), nil)
             try run("ffmpeg", ["-nostdin","-v","error","-protocol_whitelist","file,crypto,data","-i",file.path,

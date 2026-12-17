@@ -73,6 +73,7 @@ class Audio {
         Uri u;
         if(!Uri.TryCreate(link,UriKind.Absolute,out u) || (u.Scheme!="https" && u.Scheme!="http") || !u.IsDefaultPort || u.UserInfo!="" || Regex.IsMatch(link,@"[\s""\\]")) return null;
         string host=u.IdnHost.ToLowerInvariant();
+        if(TikTokLink(u)!=null)return "TikTok";
         if(Regex.IsMatch(host,@"^((www|m|music)\.)?youtube\.com$|^youtu\.be$")){
             if(host=="youtu.be" ? Regex.IsMatch(u.AbsolutePath,@"^/[\w-]{11}/?$") :
              (u.AbsolutePath=="/watch" && Regex.IsMatch(u.Query,@"[?&]v=[\w-]{11}(&|$)")) || Regex.IsMatch(u.AbsolutePath,@"^/(shorts|embed|live)/[\w-]{11}/?$")) return "YouTube";
@@ -80,6 +81,17 @@ class Audio {
         if(Regex.IsMatch(host,@"^((www|m|on|api|api-v2)\.)?soundcloud\.com$|^snd\.sc$") &&
            (host=="on.soundcloud.com" || host=="snd.sc" || Regex.IsMatch(u.AbsolutePath,@"^/[^/]+/(?!sets/)[^/]+")))return "SoundCloud";
         return null;
+    }
+    static string TikTokLink(Uri u){
+        string host=u.IdnHost.ToLowerInvariant();
+        bool shortLink=host=="vm.tiktok.com" || host=="vt.tiktok.com";
+        if(!shortLink && host!="www.tiktok.com" && host!="tiktok.com" && host!="m.tiktok.com")return null;
+        string pattern=shortLink?@"^/[a-zA-Z0-9_]+/?$":@"^/(?:@[\w.-]+/video/[0-9]+|share/video/[0-9]+|t/[a-zA-Z0-9_]+)/?$";
+        if(!Regex.IsMatch(u.AbsolutePath,pattern))return null;
+        return "https://"+(shortLink?host:"www.tiktok.com")+u.AbsolutePath;
+    }
+    public static string CleanLink(string input){
+        return CheckLink(input)=="TikTok"?TikTokLink(new Uri(input)):input;
     }
     static string Quote(string s){
         return "\""+Regex.Replace(s,@"(\\*)(""|$)",m=>m.Groups[1].Value+m.Groups[1].Value+(m.Groups[2].Value==""?"":"\\\""))+"\"";
@@ -126,6 +138,7 @@ class Audio {
           "--abort-on-unavailable-fragments","--newline","--progress-delta","0.3",
           "--match-filter","!is_live & duration <=? 7200","--max-filesize","512M","--no-simulate","--progress",
           "--print-to-file","%(title)s","title.txt","-f",format,"-o","input.%(ext)s"};
+        if(CheckLink(url)=="TikTok")args.AddRange(new[]{"--use-extractors","TikTok,vm.tiktok"});
         proxy.AddOptions(args);args.Add("--");args.Add(url);
         Run("yt-dlp",dir,ct,l=>{
             if(l.StartsWith("[download]")) {
@@ -138,14 +151,16 @@ class Audio {
     }
     public static Audio Open(string input,bool local,CancellationToken ct, Action<string> report,WinProxy proxy=null){
         string src=local?Lang.T("Файл"):CheckLink(input);
-        if(src==null)throw new ArgumentException(Lang.T("Нужна ссылка на один ролик YouTube или трек SoundCloud."));
+        if(src==null)throw new ArgumentException(Lang.T("Нужна ссылка на ролик YouTube, TikTok или трек SoundCloud."));
         string dir=Directory.CreateDirectory(Path.Combine(Path.GetTempPath(),"SampleGrab-"+Guid.NewGuid().ToString("N"))).FullName;
         try{
             string file=local?Path.GetFullPath(input):input, title="";
             if(!local){
                 proxy=proxy??WinProxy.Read();
                 report(Lang.T("Подключение к ")+src+"…  "+proxy.Label);
-                string format=src=="YouTube"?"ba[audio_channels<=2]/ba/b":"ba/b";
+                // Keep voiceovers and edits by decoding the video mix on TikTok.
+                input=CleanLink(input);
+                string format=src=="TikTok"?"b":src=="YouTube"?"ba[audio_channels<=2]/ba/b":"ba/b";
                 int retries=0;
                 bool alternative=false;
                 while(true){
