@@ -6,6 +6,8 @@ final class Editor: NSView, NSTextFieldDelegate {
     let pin = Key(), folder = Key(), paste = Key(), load = Key(), browse = Key(), demoKey = Key()
     let minus = Key(), plus = Key(), fit = Key(), mute = Key(), play = Key(), stop = Key(), loop = Key()
     let wav = Key(), mp3 = Key(), save = Key(), proxy = Key()
+    let recent = Key()
+    var history = History(defaults:.standard)
     var job: Job?
     var cached: URL?
     var lastVolume = 80
@@ -54,6 +56,9 @@ final class Editor: NSView, NSTextFieldDelegate {
         volume.toolTip = tr("Громкость прослушивания · колесо ±5%","Preview volume · scroll ±5%")
         start.toolTip = tr("Колесо ±10 мс · Shift ±1 мс","Scroll ±10 ms · Shift ±1 ms")
         end.toolTip = start.toolTip
+        key(recent,.normal,"clock.arrow.circlepath",tr("История","History")) { editor in
+            editor.historyMenu().popUp(positioning:nil,at:NSPoint(x:0,y:editor.recent.bounds.maxY+4),in:editor.recent)
+        }
         key(pin,.icon,"pin",tr("Поверх всех окон","Always on top")) {
             $0.pin.on.toggle()
             $0.window?.level = $0.pin.on ? .floating : .normal
@@ -95,7 +100,7 @@ final class Editor: NSView, NSTextFieldDelegate {
     private func key(_ key: Key, _ style: Key.Style, _ glyph: String?, _ caption: String, _ action: @escaping (Editor) -> Void) {
         key.style = style
         key.glyph = glyph
-        key.title = (glyph == nil || key == browse || key == demoKey) ? caption : ""
+        key.title = (glyph == nil || key == recent || key == browse || key == demoKey) ? caption : ""
         key.toolTip = caption
         key.setAccessibilityLabel(caption)
         key.isBordered = false
@@ -114,6 +119,7 @@ final class Editor: NSView, NSTextFieldDelegate {
         func place(_ v: NSView, _ x: CGFloat, _ y: CGFloat, _ width: CGFloat, _ height: CGFloat) {
             v.frame = NSRect(x:x,y:y,width:width,height:height)
         }
+        place(recent,w-217,18,104,32)
         place(pin,w-98,18,34,32)
         place(folder,w-58,18,34,32)
         place(url,62,81,w-397,20)
@@ -151,7 +157,7 @@ final class Editor: NSView, NSTextFieldDelegate {
         label("SAMPLE",NSRect(x:151,y:14,width:110,height:40),22,white,.black)
         label("GRAB",NSRect(x:244,y:14,width:80,height:40),22,white,.light)
         hatch(x:326,y:30,count:6,height:8,color:soft)
-        box(NSRect(x:384,y:34,width:w-496,height:1),line)
+        box(NSRect(x:384,y:34,width:w-616,height:1),line)
         let input = NSRect(x:23,y:68,width:w-317,height:44)
         box(input,panelFill)
         outline(input,url.currentEditor() == nil ? line : white)

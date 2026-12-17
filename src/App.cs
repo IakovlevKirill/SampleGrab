@@ -28,6 +28,7 @@ class App {
     int lastVolume=80;
     bool volumeChanged;
     static readonly string volumeFile=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SampleGrab","volume.txt");
+    readonly History history=new History(Path.Combine(Path.GetDirectoryName(volumeFile),"history.json"));
     DispatcherTimer clock=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(25)};
     CancellationTokenSource job;
     bool closed,loop=true,mp3,updating,exporting,dragging;
@@ -91,6 +92,7 @@ class App {
             }
         };
         Get<DockPanel>("Header").MouseLeftButtonDown+=(s,e)=>{if(e.ClickCount==2)Win.WindowState=Win.WindowState==WindowState.Maximized?WindowState.Normal:WindowState.Maximized;else Win.DragMove();};
+        Bind("Recent",ShowHistory);
         Bind("Pin",()=>{Win.Topmost=!Win.Topmost;SelectButton("Pin",Win.Topmost);});
         Bind("Folder",()=>{Directory.CreateDirectory(Audio.Library);Process.Start(new ProcessStartInfo("explorer.exe","\""+Audio.Library+"\""){UseShellExecute=false});});
         Bind("Minimize",()=>Win.WindowState=WindowState.Minimized);Bind("Exit",()=>Win.Close());
@@ -201,7 +203,7 @@ class App {
     }
     void Refresh(){
         bool idle=job==null,ok=idle&&Track!=null;
-        foreach(string id in new[]{"Paste","Browse","Url","Demo"})Get<UIElement>(id).IsEnabled=idle;
+        foreach(string id in new[]{"Paste","Browse","Url","Demo","Recent"})Get<UIElement>(id).IsEnabled=idle;
         foreach(string id in new[]{"Fit","Minus","Plus","Controls","WaveHost","ExportBar"})Get<UIElement>(id).IsEnabled=ok;
         drag.Opacity=ok?1:.48;
         Get<FrameworkElement>("Intro").Visibility=Track==null&&idle?Visibility.Visible:Visibility.Collapsed;
@@ -213,6 +215,27 @@ class App {
         SelectButton("Wav",!mp3);
         SelectButton("Mp3",mp3);
         Label("DragText").Text=exporting?Lang.T("Создаём файл…"):Lang.T("Перетащите в FL Studio");
+    }
+    void ShowHistory(){
+        var menu=new ContextMenu{PlacementTarget=Btn("Recent"),Placement=System.Windows.Controls.Primitives.PlacementMode.Bottom};
+        foreach(var entry in history.Read()){
+            var title=Regex.Replace(entry.Title,@"\s+"," ");
+            if(title.Length>52)title=title.Substring(0,52)+"…";
+            var row=new MenuItem{Header=new TextBlock{Text=title+"   ·   "+(entry.Local?Lang.T("Файл"):Audio.CheckLink(entry.Input))},ToolTip=entry.Input};
+            row.Click+=(s,e)=>{
+                if(!entry.Local)url.Text=entry.Input;
+                Open(entry.Input,entry.Local);
+            };
+            menu.Items.Add(row);
+        }
+        if(menu.Items.Count==0)menu.Items.Add(new MenuItem{Header=Lang.T("История пуста"),IsEnabled=false});
+        else{
+            menu.Items.Add(new Separator());
+            var clear=new MenuItem{Header=Lang.T("Очистить историю")};
+            clear.Click+=(s,e)=>history.Clear();
+            menu.Items.Add(clear);
+        }
+        menu.IsOpen=true;
     }
     void FromLink(){string link=url.Text.Trim();if(!link.Contains("://"))link="https://"+link;Open(link,false);}
     void Finish(){
@@ -229,6 +252,9 @@ class App {
             if(Track!=null)Audio.Clear(Track.Folder);
             Install(audio);
             if(local)url.Clear();
+            try{history.Remember(input,audio.Title,local);}
+            catch(IOException){Notify(Lang.T("Не удалось сохранить историю."));}
+            catch(UnauthorizedAccessException){Notify(Lang.T("Не удалось сохранить историю."));}
         }catch(Exception ex){Error(ex);}finally{Finish();if(!closed&&Track!=null)Btn("Play").Focus();}
     }
     public void Install(Audio audio){

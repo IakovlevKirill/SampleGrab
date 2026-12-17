@@ -37,6 +37,18 @@ extension App {
                     "https://soundcloud.com.example.org/a/b","file:///tmp/x","https://youtube.com@bad.test/watch?v=aqz-KE-bpKQ"] {
             try check((try? sourceLink(bad)) == nil)
         }
+        let suite = "SampleGrab.Tests." + UUID().uuidString
+        let defaults = UserDefaults(suiteName:suite)!
+        defer { defaults.removePersistentDomain(forName:suite) }
+        editor.history = History(defaults:defaults)
+        for i in 1...23 { editor.history.remember(try sourceLink("vm.tiktok.com/ABC\(i)"),title:"Трек \(i)") }
+        let recent = try sourceLink("vm.tiktok.com/ABC10")
+        editor.history.remember(recent,title:"Updated")
+        let reloaded = History(defaults:defaults).entries
+        try check(reloaded.count == 20 && reloaded.first?.title == "Updated" && reloaded.filter { $0.input == recent }.count == 1)
+        try check(editor.historyMenu().items.first?.representedObject as? URL == recent)
+        editor.clearHistory()
+        try check(editor.history.entries.isEmpty)
         if let layer = opening {
             try check(layer.hitTest(.zero) == nil)
             RunLoop.current.run(until:Date(timeIntervalSinceNow:0.15))
@@ -83,6 +95,7 @@ extension App {
             try check(abs((Analysis.tempo(pulse) ?? 0) - bpm) <= 2)
         }
         try check(track.length == 16000 && track.peaks.count == 1600)
+        try check(editor.history.entries.isEmpty)
         try check(editor.demoKey.isHidden && editor.play.isEnabled && editor.handle.ready)
         let status = editor.status
         editor.mp3.performClick(nil)

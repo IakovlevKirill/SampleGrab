@@ -34,6 +34,17 @@ class CheckApp {
                 for(int i=1;i<=25;i++)pulse[(int)Math.Round(i*6000.0/bpm,MidpointRounding.AwayFromZero)]=1;
                 Assert(Math.Abs((Analysis.Tempo(pulse)??0)-bpm)<=2);
             }
+            var history=new History(Path.Combine(Path.GetTempPath(),Guid.NewGuid()+".json"));
+            try{
+                for(int i=1;i<=23;i++)history.Remember("https://vm.tiktok.com/ABC"+i,"Трек "+i,false);
+                history.Remember("https://vm.tiktok.com/ABC10?share=1","Updated",false);
+                var items=history.Read();
+                Assert(items.Count==20 && items[0].Title=="Updated" && items.FindAll(x=>x.Input=="https://vm.tiktok.com/ABC10").Count==1);
+                history.Remember(Path.Combine(Audio.Tools,"Neon Loop.wav"),"Demo",true);
+                Assert(history.Read()[0].Title=="Updated");
+                history.Clear();
+                Assert(history.Read().Count==0);
+            }finally{history.Clear();}
             foreach(string path in args){
                 var audio=Audio.Open(path,File.Exists(path),CancellationToken.None,Console.WriteLine);
                 try{

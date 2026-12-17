@@ -13,7 +13,7 @@ extension Editor {
     }
     func refresh() {
         let idle = job == nil, ready = idle && wave.track != nil
-        for key in [paste,browse,proxy] { key.isEnabled = idle }
+        for key in [paste,browse,proxy,recent] { key.isEnabled = idle }
         for key in [minus,plus,fit,play,stop,loop,save,wav,mp3] { key.isEnabled = ready }
         url.isEnabled = idle
         start.isEnabled = ready
@@ -85,6 +85,7 @@ extension Editor {
         wave.stage = tr("Открываем запись…","Opening track…")
         run({ try $0.open(input,proxy:proxy) }) { [weak self] track in
             if input.isFileURL { self?.url.stringValue = "" }
+            self?.history.remember(input,title:track.title)
             self?.install(track)
         }
     }

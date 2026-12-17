@@ -134,6 +134,7 @@
     </Border>
     <TextBlock FontFamily="Segoe UI" FontWeight="Black" FontSize="22" VerticalAlignment="Center" Margin="12,0,18,2">SAMPLE<Run FontWeight="Light">GRAB</Run></TextBlock>
     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="12,0,-6,0">
+     <Button Name="Recent" Content="История" Height="30" FontSize="13" Padding="11,0" Margin="0,0,10,0"/>
      <Button Name="Pin" ToolTip="Поверх всех окон" Style="{StaticResource Icon}" Content="&#xE718;"/>
      <Button Name="Folder" ToolTip="Открыть папку с сэмплами" Style="{StaticResource Icon}" Margin="3,0,14,0" Content="&#xE838;"/>
      <Border Width="1" Height="18" Background="{StaticResource Line}" Margin="0,0,12,0"/>
