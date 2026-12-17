@@ -8,6 +8,7 @@ final class Editor: NSView, NSTextFieldDelegate {
     let wav = Key(), mp3 = Key(), save = Key(), proxy = Key()
     let recent = Key(), update = Key()
     var history = History(defaults:.standard)
+    var startupCheck: Job?
     var job: Job?
     var cached: URL?
     var lastVolume = 80

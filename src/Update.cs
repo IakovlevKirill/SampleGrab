@@ -28,6 +28,15 @@ class Release {
         if(asset==null || asset.size<=0 || asset.size>536870912 || !Regex.IsMatch(asset.digest??"",@"^sha256:[0-9a-f]{64}\z"))throw Invalid();
         return asset;
     }
+    public bool ShouldOffer(string path){
+        return !File.Exists(path) || File.ReadAllText(path)!=tag_name;
+    }
+    public void MarkOffered(string path){
+        try{
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            File.WriteAllText(path,tag_name);
+        }catch(IOException){}catch(UnauthorizedAccessException){}
+    }
     static void Get(string url,Stream dest,long limit,CancellationToken cancel){
         // A .NET Framework executable built with csc can default to legacy TLS.
         ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;

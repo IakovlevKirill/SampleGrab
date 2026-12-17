@@ -30,6 +30,8 @@ class App {
     static readonly string volumeFile=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SampleGrab","volume.txt");
     readonly History history=new History(Path.Combine(Path.GetDirectoryName(volumeFile),"history.json"));
     DispatcherTimer clock=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(25)};
+    readonly CancellationTokenSource startupCheck=new CancellationTokenSource();
+    static readonly string offeredFile=Path.Combine(Path.GetDirectoryName(volumeFile),"offered-version.txt");
     CancellationTokenSource job;
     bool closed,loop=true,mp3,updating,exporting,dragging;
     int position,playStart;
@@ -82,6 +84,7 @@ class App {
         Wave.SizeChanged+=(s,e)=>UpdatePosition();
         Wave.MouseWheel+=(s,e)=>UpdatePosition();
         Win.Closing+=(s,e)=>{
+            startupCheck.Cancel();
             if(job!=null){e.Cancel=true;closed=true;job.Cancel();Notify(Lang.T("Завершение…"));return;}
             Stop();if(Track!=null)Audio.Clear(Track.Folder);
             if(volumeChanged){
@@ -92,7 +95,7 @@ class App {
             }
         };
         Get<DockPanel>("Header").MouseLeftButtonDown+=(s,e)=>{if(e.ClickCount==2)Win.WindowState=Win.WindowState==WindowState.Maximized?WindowState.Normal:WindowState.Maximized;else Win.DragMove();};
-        Bind("Update",CheckUpdate);
+        Bind("Update",()=>CheckUpdate(null));
         Btn("Update").ToolTip=Lang.T("Проверить обновления")+" · "+Release.Current;
         Bind("Recent",ShowHistory);
         Bind("Pin",()=>{Win.Topmost=!Win.Topmost;SelectButton("Pin",Win.Topmost);});
@@ -154,8 +157,8 @@ class App {
     }
     void OnFirstLoad(object sender,RoutedEventArgs e){
         Win.Loaded-=OnFirstLoad;
-        if(!SystemParameters.ClientAreaAnimation)return;
-        AnimateOpening();
+        var opening=SystemParameters.ClientAreaAnimation?AnimateOpening():null;
+        CheckAtLaunch(opening);
     }
     internal Opening AnimateOpening(){
         var layer=new Opening();
@@ -218,23 +221,38 @@ class App {
         SelectButton("Mp3",mp3);
         Label("DragText").Text=exporting?Lang.T("Создаём файл…"):Lang.T("Перетащите в FL Studio");
     }
-    async void CheckUpdate(){
+    bool Portable{get{return !File.Exists(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"unins000.exe"));}}
+    async void CheckAtLaunch(Opening opening){
+        var token=startupCheck.Token;
+        try{
+            var release=await Task.Run(()=>Release.Latest(token));
+            if(release.Package(Release.Current,Portable)==null || !release.ShouldOffer(offeredFile))return;
+            while((opening!=null && opening.Parent!=null) || !Win.IsActive || job!=null || player!=null || Mouse.LeftButton==MouseButtonState.Pressed)
+                await Task.Delay(750,token);
+            if(!token.IsCancellationRequested && release.ShouldOffer(offeredFile))CheckUpdate(release);
+        }catch(Exception){
+            // Offline startup stays silent. The manual check reports network errors.
+        }
+    }
+    async void CheckUpdate(Release pending){
         if(job!=null)return;
+        startupCheck.Cancel();
         Stop();
         job=new CancellationTokenSource();
         var token=job.Token;
         Refresh();
-        ReportImport(Lang.T("Проверяем обновления…"));
+        if(pending==null)ReportImport(Lang.T("Проверяем обновления…"));
         bool launched=false;
         try{
-            bool portable=!File.Exists(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"unins000.exe"));
-            var release=await Task.Run(()=>Release.Latest(token));
+            bool portable=Portable;
+            var release=pending??await Task.Run(()=>Release.Latest(token));
             token.ThrowIfCancellationRequested();
             var asset=release.Package(Release.Current,portable);
             if(asset==null){Notify("SampleGrab "+Release.Current+"  ·  "+Lang.T("У вас последняя версия"));return;}
             string prompt=portable?Lang.T("Скачать и запустить новую версию в соседней папке?"):Lang.T("Скачать и запустить установщик обновления?");
             prompt+="\n"+Lang.T("Редактор закроется. Текущее выделение не сохранится.");
             string title="SampleGrab "+Release.Current+" → "+release.tag_name+" ("+(asset.size/1000000)+" MB)";
+            release.MarkOffered(offeredFile);
             if(MessageBox.Show(Win,prompt,title,MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes){
                 Notify(Lang.T("Отменено"));return;
             }

@@ -31,6 +31,8 @@ final class App: NSObject, NSApplicationDelegate {
         NSApp.activate(ignoringOtherApps:true)
         #if TEST
         Timer.scheduledTimer(withTimeInterval:0.1,repeats:false) { _ in self.runTests() }
+        #else
+        editor.checkAtLaunch()
         #endif
         NSEvent.addLocalMonitorForEvents(matching:[.keyDown,.leftMouseDown,.rightMouseDown]) { [weak self] event in
             guard let self, self.window.isKeyWindow else { return event }
@@ -79,6 +81,7 @@ final class App: NSObject, NSApplicationDelegate {
         return .terminateNow
     }
     func applicationWillTerminate(_ notification: Notification) {
+        editor.startupCheck?.cancel()
         editor.stopPlayback()
         editor.wave.track = nil
     }

@@ -60,14 +60,50 @@ struct Release: Decodable {
         }
     }
 
+    func shouldOffer(in defaults: UserDefaults) -> Bool {
+        defaults.string(forKey:"offeredVersion") != tag_name
+    }
+    func markOffered(in defaults: UserDefaults) {
+        defaults.set(tag_name,forKey:"offeredVersion")
+    }
+
     static func swap(_ staged: URL, _ installed: URL) -> Bool {
         renamex_np(staged.path,installed.path,UInt32(RENAME_SWAP)) == 0
     }
 }
 
 extension Editor {
+    // A background lookup never takes over the editor's import/export job.
+    func checkAtLaunch() {
+        let probe = Job(), proxy = useProxy
+        startupCheck = probe
+        DispatchQueue.global(qos:.utility).async { [weak self] in
+            guard let release = try? Release.latest(proxy:proxy,job:probe),
+                  let asset = try? release.package(after:Release.installed),
+                  release.shouldOffer(in:.standard) else { return }
+            DispatchQueue.main.async { [weak self] in
+                self?.offerWhenIdle(release,asset,probe:probe)
+            }
+        }
+    }
+
+    private func offerWhenIdle(_ release: Release, _ asset: Release.Asset, probe: Job) {
+        guard startupCheck === probe, let app = NSApp.delegate as? App, !app.quitting else { return }
+        guard app.opening?.superview == nil, window?.isKeyWindow == true, NSApp.modalWindow == nil,
+              job == nil, !player.playing, NSEvent.pressedMouseButtons == 0 else {
+            DispatchQueue.main.asyncAfter(deadline:.now()+0.75) { [weak self] in
+                self?.offerWhenIdle(release,asset,probe:probe)
+            }
+            return
+        }
+        startupCheck = nil
+        if release.shouldOffer(in:.standard) { offerUpdate(release,asset) }
+    }
+
     func checkUpdate() {
         guard job == nil else { return }
+        startupCheck?.cancel()
+        startupCheck = nil
         let proxy = useProxy
         notify(tr("Проверяем обновления…","Checking for updates…"))
         run({ try Release.latest(proxy:proxy,job:$0) }) { [weak self] release in
@@ -77,18 +113,25 @@ extension Editor {
                     self.notify("SampleGrab \(Release.installed)  ·  " + tr("У вас последняя версия","Up to date"))
                     return
                 }
-                let alert = NSAlert()
-                alert.messageText = "SampleGrab \(Release.installed) → \(release.version)"
-                alert.informativeText = tr("Скачать обновление и перезапустить приложение? Текущее выделение не сохранится.","Download the update and restart? The current selection will be lost.")
-                alert.addButton(withTitle:tr("Отмена","Cancel"))
-                alert.addButton(withTitle:tr("Обновить","Update") + " (\(asset.size/1000000) MB)")
-                guard alert.runModal() == .alertSecondButtonReturn else { self.notify(tr("Отменено","Cancelled")); return }
-                self.notify(tr("Загружаем обновление…","Downloading update…"))
-                self.run({ try release.prepare(asset,proxy:proxy,job:$0) }) { app in
-                    self.applyUpdate(app)
-                }
+                self.offerUpdate(release,asset)
             } catch { self.failure(error) }
         }
+    }
+
+    private func offerUpdate(_ release: Release, _ asset: Release.Asset) {
+        let proxy = useProxy
+        let alert = NSAlert()
+        alert.messageText = "SampleGrab \(Release.installed) → \(release.version)"
+        alert.informativeText = tr("Скачать обновление и перезапустить приложение? Текущее выделение не сохранится.","Download the update and restart? The current selection will be lost.")
+        alert.addButton(withTitle:tr("Позже","Later"))
+        alert.addButton(withTitle:tr("Обновить","Update") + " (\(asset.size/1000000) MB)")
+        release.markOffered(in:.standard)
+        guard alert.runModal() == .alertSecondButtonReturn else {
+            notify(tr("Обновление доступно по кнопке «Обновить».","Use Update when you’re ready."))
+            return
+        }
+        notify(tr("Загружаем обновление…","Downloading update…"))
+        run({ try release.prepare(asset,proxy:proxy,job:$0) }) { app in self.applyUpdate(app) }
     }
 
     private func applyUpdate(_ staged: URL) {
