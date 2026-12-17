@@ -92,6 +92,8 @@ class App {
             }
         };
         Get<DockPanel>("Header").MouseLeftButtonDown+=(s,e)=>{if(e.ClickCount==2)Win.WindowState=Win.WindowState==WindowState.Maximized?WindowState.Normal:WindowState.Maximized;else Win.DragMove();};
+        Bind("Update",CheckUpdate);
+        Btn("Update").ToolTip=Lang.T("Проверить обновления")+" · "+Release.Current;
         Bind("Recent",ShowHistory);
         Bind("Pin",()=>{Win.Topmost=!Win.Topmost;SelectButton("Pin",Win.Topmost);});
         Bind("Folder",()=>{Directory.CreateDirectory(Audio.Library);Process.Start(new ProcessStartInfo("explorer.exe","\""+Audio.Library+"\""){UseShellExecute=false});});
@@ -203,7 +205,7 @@ class App {
     }
     void Refresh(){
         bool idle=job==null,ok=idle&&Track!=null;
-        foreach(string id in new[]{"Paste","Browse","Url","Demo","Recent"})Get<UIElement>(id).IsEnabled=idle;
+        foreach(string id in new[]{"Paste","Browse","Url","Demo","Recent","Update"})Get<UIElement>(id).IsEnabled=idle;
         foreach(string id in new[]{"Fit","Minus","Plus","Controls","WaveHost","ExportBar"})Get<UIElement>(id).IsEnabled=ok;
         drag.Opacity=ok?1:.48;
         Get<FrameworkElement>("Intro").Visibility=Track==null&&idle?Visibility.Visible:Visibility.Collapsed;
@@ -215,6 +217,39 @@ class App {
         SelectButton("Wav",!mp3);
         SelectButton("Mp3",mp3);
         Label("DragText").Text=exporting?Lang.T("Создаём файл…"):Lang.T("Перетащите в FL Studio");
+    }
+    async void CheckUpdate(){
+        if(job!=null)return;
+        Stop();
+        job=new CancellationTokenSource();
+        var token=job.Token;
+        Refresh();
+        ReportImport(Lang.T("Проверяем обновления…"));
+        bool launched=false;
+        try{
+            bool portable=!File.Exists(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"unins000.exe"));
+            var release=await Task.Run(()=>Release.Latest(token));
+            token.ThrowIfCancellationRequested();
+            var asset=release.Package(Release.Current,portable);
+            if(asset==null){Notify("SampleGrab "+Release.Current+"  ·  "+Lang.T("У вас последняя версия"));return;}
+            string prompt=portable?Lang.T("Скачать и запустить новую версию в соседней папке?"):Lang.T("Скачать и запустить установщик обновления?");
+            prompt+="\n"+Lang.T("Редактор закроется. Текущее выделение не сохранится.");
+            string title="SampleGrab "+Release.Current+" → "+release.tag_name+" ("+(asset.size/1000000)+" MB)";
+            if(MessageBox.Show(Win,prompt,title,MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes){
+                Notify(Lang.T("Отменено"));return;
+            }
+            ReportImport(Lang.T("Загружаем обновление…"));
+            string file=await Task.Run(()=>release.Prepare(asset,portable,token));
+            token.ThrowIfCancellationRequested();
+            string args=portable?"":"/LANG="+(Options.Russian?"ru":"en")+(Options.UseProxy?" /TASKS=proxy":"");
+            Process.Start(new ProcessStartInfo(file,args){UseShellExecute=true,WorkingDirectory=Path.GetDirectoryName(file)});
+            launched=true;
+        }catch(Exception e){
+            if(token.IsCancellationRequested)Notify(Lang.T("Отменено"));else Error(e);
+        }finally{
+            Finish();
+            if(launched && !closed)Win.Close();
+        }
     }
     void ShowHistory(){
         var menu=new ContextMenu{PlacementTarget=Btn("Recent"),Placement=System.Windows.Controls.Primitives.PlacementMode.Bottom};

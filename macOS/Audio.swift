@@ -51,7 +51,7 @@ func sourceLink(_ input: String) throws -> URL {
     throw bad
 }
 
-private func proxyURL() throws -> String {
+func proxyURL() throws -> String {
     guard let settings = CFNetworkCopySystemProxySettings()?.takeRetainedValue() as? [String:Any],
           settings["HTTPEnable"] as? Int == 1, let host = settings["HTTPProxy"] as? String,
           host.range(of: #"^[a-zA-Z0-9.-]+$"#, options: .regularExpression) != nil,
@@ -83,9 +83,9 @@ final class Job {
         defer { lock.unlock() }
         if cancelled { throw CancellationError() }
     }
-    private func run(_ tool: String, _ args: [String], in folder: URL) throws {
+    func run(_ tool: String, _ args: [String], in folder: URL) throws {
         let p = Process(), pipe = Pipe()
-        p.executableURL = tools.appendingPathComponent(tool)
+        p.executableURL = tool.hasPrefix("/") ? URL(fileURLWithPath:tool) : tools.appendingPathComponent(tool)
         p.arguments = args
         p.currentDirectoryURL = folder
         p.standardOutput = pipe

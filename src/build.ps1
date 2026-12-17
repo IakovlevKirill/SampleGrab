@@ -13,11 +13,11 @@ if($Fetch -or $Portable){
     & "$target\Fetch.exe" $tools "$target\packages" $mode all
     if($LASTEXITCODE){throw "Dependency failure $LASTEXITCODE"}
 }
-$common=@('/nologo','/optimize+','/platform:x64','/codepage:65001',"/r:$fw\WPF\PresentationFramework.dll","/r:$fw\WPF\PresentationCore.dll","/r:$fw\WPF\WindowsBase.dll","/r:$fw\System.Xaml.dll",'/resource:Main.xaml,Main.xaml','/resource:Signal.png,Signal.png','/r:System.Web.Extensions.dll','History.cs','Opening.cs','Audio.cs','Analysis.cs','Language.cs','Wave.cs','App.cs')
+$common=@('/nologo','/optimize+','/platform:x64','/codepage:65001',"/r:$fw\WPF\PresentationFramework.dll","/r:$fw\WPF\PresentationCore.dll","/r:$fw\WPF\WindowsBase.dll","/r:$fw\System.Xaml.dll",'/resource:Main.xaml,Main.xaml','/resource:Signal.png,Signal.png','/r:System.IO.Compression.dll','/r:System.IO.Compression.FileSystem.dll','Update.cs','/r:System.Web.Extensions.dll','History.cs','Opening.cs','Audio.cs','Analysis.cs','Language.cs','Wave.cs','App.cs')
 & "$fw\csc.exe" /target:winexe /win32icon:SampleGrab.ico "/out:$target\SampleGrab.exe" @common
 if($LASTEXITCODE){throw 'Build failed'}
 if($Test){
- & "$fw\csc.exe" /target:exe /nologo /optimize+ /platform:x64 /codepage:65001 "/out:$target\check.exe" /r:System.Web.Extensions.dll History.cs Check.cs Language.cs Audio.cs Analysis.cs
+ & "$fw\csc.exe" /target:exe /nologo /optimize+ /platform:x64 /codepage:65001 "/out:$target\check.exe" /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll Update.cs /r:System.Web.Extensions.dll History.cs Check.cs Language.cs Audio.cs Analysis.cs
  if($LASTEXITCODE){throw 'Unit test build failed'}
  & "$target\check.exe"
  if($LASTEXITCODE){throw 'Unit tests failed'}

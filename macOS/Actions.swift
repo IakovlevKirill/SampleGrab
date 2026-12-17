@@ -13,7 +13,7 @@ extension Editor {
     }
     func refresh() {
         let idle = job == nil, ready = idle && wave.track != nil
-        for key in [paste,browse,proxy,recent] { key.isEnabled = idle }
+        for key in [paste,browse,proxy,recent,update] { key.isEnabled = idle }
         for key in [minus,plus,fit,play,stop,loop,save,wav,mp3] { key.isEnabled = ready }
         url.isEnabled = idle
         start.isEnabled = ready
@@ -32,7 +32,7 @@ extension Editor {
     func toggleProxy() {
         let alert = NSAlert()
         alert.messageText = useProxy ? tr("Отключить прокси?","Disable proxy?") : tr("Использовать HTTP-прокси macOS?","Use the macOS HTTP proxy?")
-        alert.informativeText = tr("Только для загрузки треков. Настройки macOS не изменятся.","Only used for track downloads. macOS settings will stay unchanged.")
+        alert.informativeText = tr("Для загрузки треков и обновлений. Настройки macOS не изменятся.","Used for track downloads and updates. macOS settings will stay unchanged.")
         alert.addButton(withTitle:tr("Отмена","Cancel"))
         alert.addButton(withTitle:"OK")
         if alert.runModal() == .alertSecondButtonReturn {

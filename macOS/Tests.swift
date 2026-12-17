@@ -37,6 +37,22 @@ extension App {
                     "https://soundcloud.com.example.org/a/b","file:///tmp/x","https://youtube.com@bad.test/watch?v=aqz-KE-bpKQ"] {
             try check((try? sourceLink(bad)) == nil)
         }
+        let asset = Release.Asset(name:"SampleGrab-1.10.0-macOS-arm64.zip",digest:"sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",size:3)
+        let release = Release(tag_name:"v1.10.0",assets:[asset])
+        try check(try release.package(after:"1.9.9")?.name == asset.name)
+        try check(try release.package(after:"1.10.0") == nil)
+        try Release.verify(Data("abc".utf8),asset:asset)
+        try check((try? Release.verify(Data("xyz".utf8),asset:asset)) == nil)
+        if ProcessInfo.processInfo.environment["SAMPLEGRAB_TEST_UPDATE"] == "1" {
+            let live = try Release.latest(proxy:false,job:Job())
+            guard let package = try live.package(after:"0.0.0") else { throw Release.invalid }
+            let staged = try live.prepare(package,proxy:false,job:Job())
+            defer { try? FileManager.default.removeItem(at:staged.deletingLastPathComponent()) }
+            let dummy = staged.deletingLastPathComponent().appendingPathComponent("Dummy.app")
+            try FileManager.default.createDirectory(at:dummy,withIntermediateDirectories:false)
+            try check(Release.swap(staged,dummy) && Release.swap(staged,dummy))
+            print("Verified",package.name)
+        }
         let suite = "SampleGrab.Tests." + UUID().uuidString
         let defaults = UserDefaults(suiteName:suite)!
         defer { defaults.removePersistentDomain(forName:suite) }

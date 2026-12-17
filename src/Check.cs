@@ -34,6 +34,13 @@ class CheckApp {
                 for(int i=1;i<=25;i++)pulse[(int)Math.Round(i*6000.0/bpm,MidpointRounding.AwayFromZero)]=1;
                 Assert(Math.Abs((Analysis.Tempo(pulse)??0)-bpm)<=2);
             }
+            var asset=new Release.Asset{name="SampleGrab-1.10.0-Windows-x64.zip",size=3,digest="sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"};
+            var release=new Release{tag_name="v1.10.0",assets=new[]{asset}};
+            Assert(release.Package("1.9.9",true)==asset && release.Package("1.10.0",true)==null);
+            Release.Verify(new MemoryStream(System.Text.Encoding.UTF8.GetBytes("abc")),asset);
+            bool rejected=false;
+            try{Release.Verify(new MemoryStream(new byte[3]),asset);}catch(InvalidDataException){rejected=true;}
+            Assert(rejected);
             var history=new History(Path.Combine(Path.GetTempPath(),Guid.NewGuid()+".json"));
             try{
                 for(int i=1;i<=23;i++)history.Remember("https://vm.tiktok.com/ABC"+i,"Трек "+i,false);
