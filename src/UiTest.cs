@@ -55,17 +55,14 @@ class UiTest {
             var application=new Application();
             Options.Russian=args.Length>0 && args[0]=="ru";
             Options.UseProxy=false;
-            var app=new App();
+            var history=new History(Path.Combine(Audio.Library,"ui-history.json"));
+            history.Remember("https://www.tiktok.com/@artist/video/123456789","Loop",false);
+            var app=new App(history);
             if((string)((Button)app.Win.FindName("Load")).Content!=(Options.Russian?"Найти":"Find") ||
                ((TextBlock)app.Win.FindName("BrowseCaption")).Text!=(Options.Russian?"Открыть файл":"Open file"))
                 throw new Exception("Localization failed");
             Render(app,"initial.png",(int)app.Win.Width,(int)app.Win.Height);
             CheckOpening(app);
-            var prefs=new App.Preferences(app);
-            if(prefs.Dialog.Title!=(Options.Russian?"Настройки":"Settings") || prefs.Language.Items.Count!=2)
-                throw new Exception("Invalid settings dialog");
-            prefs.Dialog.ContentRendered+=(s,e)=>prefs.Dialog.DialogResult=false;
-            if(prefs.Dialog.ShowDialog()!=false)throw new Exception("Settings dialog failed");
             var prompt=app.UpdateDialog("SampleGrab 1.5.0 → v1.6.0",Lang.T("Скачать и запустить установщик обновления?"),true);
             var hide=(CheckBox)prompt.FindName("HideUpdates");
             if(hide.IsChecked!=true || (string)hide.Content!=(Options.Russian?"Больше не показывать":"Don’t show again"))
@@ -77,6 +74,16 @@ class UiTest {
                 if(track.Stats.Bpm!=120 || track.Stats.Rate!=44100 || track.Stats.Channels!=2)
                     throw new Exception("Unexpected analysis "+track.Stats.Summary);
                 app.Install(track);app.Wave.A=2000;app.Wave.B=6000;app.OnSelection();
+                app.Navigate("Settings");
+                Render(app,"settings.png",(int)app.Win.Width,(int)app.Win.Height);
+                if(((TextBlock)app.Win.FindName("PageTitle")).Text!=Lang.T("Настройки") || ((Grid)app.Win.FindName("AudioPage")).Visibility!=Visibility.Collapsed)
+                    throw new Exception("Settings page failed");
+                app.Navigate("Recent");
+                Render(app,"history.png",(int)app.Win.Width,(int)app.Win.Height);
+                if(((TextBlock)app.Win.FindName("PageTitle")).Text!=Lang.T("История"))throw new Exception("History page failed");
+                history.Clear();
+                app.Navigate("Editor");
+                if(app.Wave.Track!=track || app.Wave.A!=2000 || app.Wave.B!=6000)throw new Exception("Lost selection");
                 Render(app,"sample.png",(int)app.Win.Width,(int)app.Win.Height);
                 Render(app,"small.png",(int)app.Win.MinWidth,(int)app.Win.MinHeight);
                 var file=track.Save(app.Wave.A,app.Wave.B,false,CancellationToken.None);

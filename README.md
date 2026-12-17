@@ -4,15 +4,15 @@
 
 Cut a sample from a local recording, YouTube or TikTok video, or SoundCloud track. Loop it, adjust the cut, then drag the clip into the FL Studio Playlist or Sampler. SampleGrab runs in its own window on Windows 10/11 x64 and macOS 13 or later on Apple Silicon.
 
-## Download 1.5.0
+## Download 1.5.1
 
 | System | File | How to run |
 | --- | --- | --- |
-| Windows 10/11 x64 | [Setup EXE](https://github.com/IakovlevKirill/SampleGrab/releases/download/v1.5.0/SampleGrab-1.5.0-Windows-x64-Setup.exe) | Choose a language and optional proxy. Setup downloads the tools from GitHub |
-| Windows 10/11 x64 | [Portable ZIP](https://github.com/IakovlevKirill/SampleGrab/releases/download/v1.5.0/SampleGrab-1.5.0-Windows-x64.zip) | Extract the whole folder and run `SampleGrab.exe` alongside the `tools` folder |
-| macOS 13+, Apple Silicon (M1 or newer) | [App ZIP](https://github.com/IakovlevKirill/SampleGrab/releases/download/v1.5.0/SampleGrab-1.5.0-macOS-arm64.zip) | Unzip and move `SampleGrab.app` to Applications |
+| Windows 10/11 x64 | [Setup EXE](https://github.com/IakovlevKirill/SampleGrab/releases/download/v1.5.1/SampleGrab-1.5.1-Windows-x64-Setup.exe) | Choose a language and optional proxy. Setup downloads the tools from GitHub |
+| Windows 10/11 x64 | [Portable ZIP](https://github.com/IakovlevKirill/SampleGrab/releases/download/v1.5.1/SampleGrab-1.5.1-Windows-x64.zip) | Extract the whole folder and run `SampleGrab.exe` alongside the `tools` folder |
+| macOS 13+, Apple Silicon (M1 or newer) | [App ZIP](https://github.com/IakovlevKirill/SampleGrab/releases/download/v1.5.1/SampleGrab-1.5.1-macOS-arm64.zip) | Unzip and move `SampleGrab.app` to Applications |
 
-[SHA-256 checksums](https://github.com/IakovlevKirill/SampleGrab/releases/download/v1.5.0/SHA256SUMS.txt) · [Release notes](https://github.com/IakovlevKirill/SampleGrab/releases/tag/v1.5.0) · [Third-party tools](THIRD_PARTY.md)
+[SHA-256 checksums](https://github.com/IakovlevKirill/SampleGrab/releases/download/v1.5.1/SHA256SUMS.txt) · [Release notes](https://github.com/IakovlevKirill/SampleGrab/releases/tag/v1.5.1) · [Third-party tools](THIRD_PARTY.md)
 
 Both ZIPs include the demo and tools for offline use. Windows requires .NET Framework 4.8. The Windows build is unsigned. The Mac app is ad hoc signed without Apple notarization. macOS may block a downloaded copy. Intel Macs are unsupported.
 
@@ -51,12 +51,12 @@ On Mac, pinch to zoom and scroll horizontally to pan. **⌘O** opens a file and 
 
 ## Recent tracks, track info and updates
 
-**Settings** shows the installed version, language, startup animation, proxy and automatic update preferences. Choose English or Russian and restart to apply a language change. On Mac, **⌘,** opens Settings.
+Use the left sidebar to switch between **Editor**, **History** and **Settings**. Click the arrow to collapse it. Esc returns to your selection. Settings shows the installed version, language, startup animation, proxy and automatic update preferences. Choose English or Russian and restart to apply a language change. On Mac, **⌘,** opens Settings.
 
 - Paste a public TikTok video URL, including `vm.tiktok.com`, `vt.tiktok.com` or `www.tiktok.com/t/…`. SampleGrab extracts the video's mix, including voiceovers. Expired short links may lead to the homepage. In that case, copy the full video URL.
 - **History** reopens the last 20 successful imports on this computer. It stores titles and URLs or local paths, including any private sharing links, in app preferences on Mac or `%LOCALAPPDATA%\SampleGrab\history.json` on Windows. Online tracks download again. **Clear history** removes the list and keeps your files.
 - Under the title, **≈ BPM** estimates the tempo from up to the first two minutes. Very short clips or weak beats may show a dash. The estimate can be half or double the perceived tempo. Hz and channel count describe the imported audio before conversion. Changing the selection leaves these values unchanged.
-- At startup, SampleGrab checks GitHub for a stable update in the background. If a newer version is available, **Later** dismisses the prompt until next launch. **Don’t show again** disables startup checks for all versions. Go to **Settings → Update** to check manually. Re-enable the startup checkbox in Settings to get prompts again. Confirm to download and verify the SHA-256 digest. Save any selection first. Mac restarts with the new app or reveals it in Finder for manual replacement. Windows Setup opens the installer. Portable runs the new copy from a sibling folder. Update any shortcuts to that folder. From 1.4.0 or earlier, download this release once to get the button.
+- At startup, SampleGrab checks GitHub for a stable update in the background. If a newer version is available, **Later** dismisses the prompt until next launch. **Don’t show again** disables startup checks for all versions. Go to **Settings → Update** to check manually. Re-enable the startup checkbox in Settings to get prompts again. Confirm to download and verify the SHA-256 digest. Save any selection first. Mac restarts with the new app or reveals it in Finder for manual replacement. Windows Setup opens the installer. Portable runs the new copy from a sibling folder. Update any shortcuts to that folder. From 1.4.0 or earlier, download this release once. From 1.5.0, use Settings → Update.
 
 ## Network and troubleshooting
 

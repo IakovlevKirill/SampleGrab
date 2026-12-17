@@ -15,7 +15,7 @@ using System.Text.RegularExpressions;
 using Microsoft.Win32;
 
 [assembly:AssemblyTitle("SampleGrab")]
-[assembly:AssemblyVersion("1.5.0.0")]
+[assembly:AssemblyVersion("1.5.1.0")]
 partial class App {
     public Window Win;
     public Wave Wave=new Wave();
@@ -61,7 +61,9 @@ partial class App {
             app.Run(main.Win);
         }catch(Exception e){MessageBox.Show(e.Message,"SampleGrab");}
     }
-    public App(){
+    public App():this(null){}
+    internal App(History source){
+        if(source!=null)history=source;
         using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("Main.xaml"))
             Win=(Window)XamlReader.Parse(Lang.Xaml(stream));
         Win.Loaded+=OnFirstLoad;
@@ -95,8 +97,7 @@ partial class App {
             }
         };
         Get<DockPanel>("Header").MouseLeftButtonDown+=(s,e)=>{if(e.ClickCount==2)Win.WindowState=Win.WindowState==WindowState.Maximized?WindowState.Normal:WindowState.Maximized;else Win.DragMove();};
-        Bind("Settings",ShowSettings);
-        Bind("Recent",ShowHistory);
+        ConfigurePages();
         Bind("Pin",()=>{Win.Topmost=!Win.Topmost;SelectButton("Pin",Win.Topmost);});
         Bind("Folder",()=>{Directory.CreateDirectory(Audio.Library);Process.Start(new ProcessStartInfo("explorer.exe","\""+Audio.Library+"\""){UseShellExecute=false});});
         Bind("Minimize",()=>Win.WindowState=WindowState.Minimized);Bind("Exit",()=>Win.Close());
@@ -126,6 +127,13 @@ partial class App {
             };
         }
         Win.PreviewKeyDown+=(s,e)=>{
+            if(page!="Editor"){
+                if(e.Key==Key.Escape){
+                    if(job!=null)job.Cancel();else Navigate("Editor");
+                    e.Handled=true;
+                }
+                return;
+            }
             if(e.Key==Key.V && Keyboard.Modifiers==ModifierKeys.Control && !(Keyboard.FocusedElement is TextBox) && job==null){
                 url.Text=Clipboard.GetText().Trim();url.Focus();url.CaretIndex=url.Text.Length;e.Handled=true;
             }
@@ -141,15 +149,7 @@ partial class App {
             }
         };
         clock.Tick+=(s,e)=>Tick();
-        Label("Network").MouseLeftButtonUp+=(s,e)=>{
-            if(job!=null)return;
-            string question=Options.UseProxy?Lang.T("Отключить прокси и загружать по прямому соединению?"):
-                Lang.T("Разрешить SampleGrab использовать прокси Windows для загрузок? Параметры Windows не изменятся.");
-            if(MessageBox.Show(Win,question,"SampleGrab",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)==MessageBoxResult.Yes){
-                if(!Options.SetProxy(!Options.UseProxy))Notify(Lang.T("Не удалось сохранить параметры."));
-                ShowProxy(WinProxy.Read());
-            }
-        };
+        Label("Network").MouseLeftButtonUp+=(s,e)=>Navigate("Settings");
         ShowProxy(WinProxy.Read());
         Win.Activated+=(s,e)=>{if(job==null)ShowProxy(WinProxy.Read());};
         Refresh();Notify(Lang.T("Откройте один трек или видео, которое разрешено скачивать."));
@@ -207,8 +207,9 @@ partial class App {
     }
     void Refresh(){
         bool idle=job==null,ok=idle&&Track!=null;
-        foreach(string id in new[]{"Paste","Browse","Url","Demo","Recent","Settings"})Get<UIElement>(id).IsEnabled=idle;
+        foreach(string id in new[]{"Paste","Browse","Url","Demo","Editor","Recent","Settings"})Get<UIElement>(id).IsEnabled=idle;
         foreach(string id in new[]{"Fit","Minus","Plus","Controls","WaveHost","ExportBar"})Get<UIElement>(id).IsEnabled=ok;
+        Get<Grid>("Page").IsEnabled=idle;
         drag.Opacity=ok?1:.48;
         Get<FrameworkElement>("Intro").Visibility=Track==null&&idle?Visibility.Visible:Visibility.Collapsed;
         Get<FrameworkElement>("Loading").Visibility=!idle&&!exporting?Visibility.Visible:Visibility.Collapsed;
@@ -262,6 +263,7 @@ partial class App {
         var hide=(CheckBox)dialog.FindName("HideUpdates");
         bool approved=dialog.ShowDialog()==true;
         Release.Suppress(suppressionFile,hide.IsChecked==true);
+        if(page=="Settings")SettingsPage();
         return approved;
     }
     async void CheckUpdate(Release pending){
@@ -302,27 +304,6 @@ partial class App {
             if(launched && !closed)Win.Close();
         }
     }
-    void ShowHistory(){
-        var menu=new ContextMenu{PlacementTarget=Btn("Recent"),Placement=System.Windows.Controls.Primitives.PlacementMode.Bottom};
-        foreach(var entry in history.Read()){
-            var title=Regex.Replace(entry.Title,@"\s+"," ");
-            if(title.Length>52)title=title.Substring(0,52)+"…";
-            var row=new MenuItem{Header=new TextBlock{Text=title+"   ·   "+(entry.Local?Lang.T("Файл"):Audio.CheckLink(entry.Input))},ToolTip=entry.Input};
-            row.Click+=(s,e)=>{
-                if(!entry.Local)url.Text=entry.Input;
-                Open(entry.Input,entry.Local);
-            };
-            menu.Items.Add(row);
-        }
-        if(menu.Items.Count==0)menu.Items.Add(new MenuItem{Header=Lang.T("История пуста"),IsEnabled=false});
-        else{
-            menu.Items.Add(new Separator());
-            var clear=new MenuItem{Header=Lang.T("Очистить историю")};
-            clear.Click+=(s,e)=>history.Clear();
-            menu.Items.Add(clear);
-        }
-        menu.IsOpen=true;
-    }
     void FromLink(){string link=url.Text.Trim();if(!link.Contains("://"))link="https://"+link;Open(link,false);}
     void Finish(){
         job.Dispose();job=null;exporting=false;Refresh();
@@ -330,6 +311,7 @@ partial class App {
     }
     async void Open(string input,bool local){
         if(job!=null)return;
+        if(page!="Editor")Navigate("Editor");
         Stop();job=new CancellationTokenSource();var current=job;ReportImport(Lang.T("Открываем запись…"));Refresh();
         var progress=new Progress<string>(m=>{if(job==current)ReportImport(m);});
         try{
