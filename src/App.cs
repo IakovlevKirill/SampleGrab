@@ -16,7 +16,7 @@ using Microsoft.Win32;
 
 [assembly:AssemblyTitle("SampleGrab")]
 [assembly:AssemblyVersion("1.5.0.0")]
-class App {
+partial class App {
     public Window Win;
     public Wave Wave=new Wave();
     TextBox url,start,end;
@@ -95,8 +95,7 @@ class App {
             }
         };
         Get<DockPanel>("Header").MouseLeftButtonDown+=(s,e)=>{if(e.ClickCount==2)Win.WindowState=Win.WindowState==WindowState.Maximized?WindowState.Normal:WindowState.Maximized;else Win.DragMove();};
-        Bind("Update",()=>CheckUpdate(null));
-        Btn("Update").ToolTip=Lang.T("Проверить обновления")+" · "+Release.Current;
+        Bind("Settings",ShowSettings);
         Bind("Recent",ShowHistory);
         Bind("Pin",()=>{Win.Topmost=!Win.Topmost;SelectButton("Pin",Win.Topmost);});
         Bind("Folder",()=>{Directory.CreateDirectory(Audio.Library);Process.Start(new ProcessStartInfo("explorer.exe","\""+Audio.Library+"\""){UseShellExecute=false});});
@@ -157,7 +156,7 @@ class App {
     }
     void OnFirstLoad(object sender,RoutedEventArgs e){
         Win.Loaded-=OnFirstLoad;
-        var opening=SystemParameters.ClientAreaAnimation?AnimateOpening():null;
+        var opening=Options.Intro && SystemParameters.ClientAreaAnimation?AnimateOpening():null;
         CheckAtLaunch(opening);
     }
     internal Opening AnimateOpening(){
@@ -208,7 +207,7 @@ class App {
     }
     void Refresh(){
         bool idle=job==null,ok=idle&&Track!=null;
-        foreach(string id in new[]{"Paste","Browse","Url","Demo","Recent","Update"})Get<UIElement>(id).IsEnabled=idle;
+        foreach(string id in new[]{"Paste","Browse","Url","Demo","Recent","Settings"})Get<UIElement>(id).IsEnabled=idle;
         foreach(string id in new[]{"Fit","Minus","Plus","Controls","WaveHost","ExportBar"})Get<UIElement>(id).IsEnabled=ok;
         drag.Opacity=ok?1:.48;
         Get<FrameworkElement>("Intro").Visibility=Track==null&&idle?Visibility.Visible:Visibility.Collapsed;
@@ -282,21 +281,18 @@ class App {
             if(asset==null){
                 string current="SampleGrab "+Release.Current+"  ·  "+Lang.T("У вас последняя версия");
                 Notify(current);
-                if(!Release.Automatic(suppressionFile) && MessageBox.Show(Win,Lang.T("Включить проверку обновлений при запуске?"),current,
-                    MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)==MessageBoxResult.Yes)
-                    Release.Suppress(suppressionFile,false);
                 return;
             }
             string prompt=portable?Lang.T("Скачать и запустить новую версию в соседней папке?"):Lang.T("Скачать и запустить установщик обновления?");
             prompt+="\n"+Lang.T("Редактор закроется. Текущее выделение не сохранится.");
             string title="SampleGrab "+Release.Current+" → "+release.tag_name+" ("+(asset.size/1000000)+" MB)";
             if(!ConfirmUpdate(title,prompt)){
-                Notify(Lang.T("Обновление доступно по кнопке «Обновить»."));return;
+                Notify(Lang.T("Обновление доступно в настройках."));return;
             }
             ReportImport(Lang.T("Загружаем обновление…"));
             string file=await Task.Run(()=>release.Prepare(asset,portable,token));
             token.ThrowIfCancellationRequested();
-            string args=portable?"":"/LANG="+(Options.Russian?"ru":"en")+(Options.UseProxy?" /TASKS=proxy":"");
+            string args=portable?"":"/LANG="+(Options.NextRussian?"ru":"en")+(Options.UseProxy?" /TASKS=proxy":"");
             Process.Start(new ProcessStartInfo(file,args){UseShellExecute=true,WorkingDirectory=Path.GetDirectoryName(file)});
             launched=true;
         }catch(Exception e){

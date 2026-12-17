@@ -61,6 +61,11 @@ class UiTest {
                 throw new Exception("Localization failed");
             Render(app,"initial.png",(int)app.Win.Width,(int)app.Win.Height);
             CheckOpening(app);
+            var prefs=new App.Preferences(app);
+            if(prefs.Dialog.Title!=(Options.Russian?"Настройки":"Settings") || prefs.Language.Items.Count!=2)
+                throw new Exception("Invalid settings dialog");
+            prefs.Dialog.ContentRendered+=(s,e)=>prefs.Dialog.DialogResult=false;
+            if(prefs.Dialog.ShowDialog()!=false)throw new Exception("Settings dialog failed");
             var prompt=app.UpdateDialog("SampleGrab 1.5.0 → v1.6.0",Lang.T("Скачать и запустить установщик обновления?"),true);
             var hide=(CheckBox)prompt.FindName("HideUpdates");
             if(hide.IsChecked!=true || (string)hide.Content!=(Options.Russian?"Больше не показывать":"Don’t show again"))

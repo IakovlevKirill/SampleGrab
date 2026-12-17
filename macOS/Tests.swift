@@ -69,6 +69,24 @@ extension App {
         try check(try release.package(after:"1.5.0") != nil)
         Release.suppress(false,in:defaults)
         try check(Release.automatic(in:defaults))
+        let settings = Settings(defaults:defaults)
+        settings.dialog.layout()
+        if let view = settings.dialog.window.contentView, let rep = view.bitmapImageRepForCachingDisplay(in:view.bounds) {
+            view.cacheDisplay(in:view.bounds,to:rep)
+            try rep.representation(using:.png,properties:[:])?.write(to:URL(fileURLWithPath:ru ? "settings-ru.png":"settings-en.png"))
+        }
+        try check(settings.dialog.informativeText.contains(Release.installed) && settings.automatic.state == .on)
+        settings.automatic.state = .off
+        settings.proxy.state = .on
+        settings.intro.state = .off
+        settings.language.selectItem(at:1)
+        settings.save()
+        let restored = Settings(defaults:defaults)
+        try check(restored.automatic.state == .off && restored.proxy.state == .on && restored.intro.state == .off)
+        try check(restored.language.indexOfSelectedItem == 1 && !Release.automatic(in:defaults))
+        restored.automatic.state = .on
+        restored.save()
+        try check(Release.automatic(in:defaults))
         editor.history = History(defaults:defaults)
         for i in 1...23 { editor.history.remember(try sourceLink("vm.tiktok.com/ABC\(i)"),title:"Трек \(i)") }
         let recent = try sourceLink("vm.tiktok.com/ABC10")

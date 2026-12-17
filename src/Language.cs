@@ -18,6 +18,16 @@ internal static class Options {
         return b.ToString();
     }
     public static bool Russian=Read("Language",CultureInfo.CurrentUICulture.TwoLetterISOLanguageName)=="ru";
+    public static bool NextRussian=Russian;
+    public static bool Intro=Read("Intro","1")!="0";
+    public static bool Save(bool russian,bool proxy,bool intro){
+        if(proxy!=UseProxy && !SetProxy(proxy))return false;
+        if(russian!=NextRussian && !WritePrivateProfileString("SampleGrab","Language",russian?"ru":"en",FileName))return false;
+        NextRussian=russian;
+        if(intro!=Intro && !WritePrivateProfileString("SampleGrab","Intro",intro?"1":"0",FileName))return false;
+        Intro=intro;
+        return true;
+    }
     public static bool UseProxy=Read("Proxy","0")=="1";
     public static bool SetProxy(bool on){
         if(!WritePrivateProfileString("SampleGrab","Proxy",on?"1":"0",FileName))return false;
@@ -32,12 +42,17 @@ internal static class Lang {
         {"Свернуть","Minimize"},
         {"Закрыть","Close"},
         {"Открыть аудио или видео с компьютера","Open local audio or video"},
-        {"Проверить обновления","Check for updates"},
+        {"Настройки","Settings"},
+        {"Язык","Language"},
+        {"Готово","Done"},
+        {"Проверять обновления при запуске","Check for updates at startup"},
+        {"Использовать HTTP-прокси Windows","Use the Windows HTTP proxy"},
+        {"Показывать заставку","Show startup animation"},
+        {"Язык изменится после перезапуска.","Language changes after restart."},
         {"Обновить","Update"},
         {"Позже","Later"},
         {"Больше не показывать","Don’t show again"},
-        {"Включить проверку обновлений при запуске?","Check for updates at startup?"},
-        {"Обновление доступно по кнопке «Обновить».","Use Update when you’re ready."},
+        {"Обновление доступно в настройках.","Update is available in Settings."},
         {"Проверяем обновления…","Checking for updates…"},
         {"У вас последняя версия","Up to date"},
         {"Скачать и запустить новую версию в соседней папке?","Download and run the new version in a folder alongside this one?"},

@@ -112,14 +112,6 @@ extension Editor {
                 guard let asset = try release.package(after:Release.installed) else {
                     let title = "SampleGrab \(Release.installed)  ·  " + tr("У вас последняя версия","Up to date")
                     self.notify(title)
-                    if !Release.automatic() {
-                        let alert = NSAlert()
-                        alert.messageText = title
-                        alert.informativeText = tr("Включить проверку обновлений при запуске?","Check for updates at startup?")
-                        alert.addButton(withTitle:tr("Нет","No"))
-                        alert.addButton(withTitle:tr("Да","Yes"))
-                        if alert.runModal() == .alertSecondButtonReturn { Release.suppress(false) }
-                    }
                     return
                 }
                 self.offerUpdate(release,asset)
@@ -144,7 +136,7 @@ extension Editor {
         let result = alert.runModal()
         Release.suppress(alert.suppressionButton?.state == .on)
         guard result == .alertSecondButtonReturn else {
-            notify(tr("Обновление доступно по кнопке «Обновить».","Use Update when you’re ready."))
+            notify(tr("Обновление доступно в настройках.","Update is available in Settings."))
             return
         }
         notify(tr("Загружаем обновление…","Downloading update…"))

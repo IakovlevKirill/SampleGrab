@@ -20,7 +20,7 @@ final class App: NSObject, NSApplicationDelegate {
         window.backgroundColor = ink
         window.contentView = editor
         editor.configure()
-        if !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+        if !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion && !UserDefaults.standard.bool(forKey:"skipIntro") {
             let layer = Opening(frame:editor.bounds)
             editor.addSubview(layer)
             opening = layer
@@ -56,6 +56,8 @@ final class App: NSObject, NSApplicationDelegate {
             return sub
         }
         let app = section("SampleGrab")
+        app.addItem(withTitle:tr("Настройки…","Settings…"),action:#selector(Editor.showSettings),keyEquivalent:",").target = editor
+        app.addItem(.separator())
         app.addItem(withTitle:tr("Скрыть SampleGrab","Hide SampleGrab"),action:#selector(NSApplication.hide(_:)),keyEquivalent:"h")
         app.addItem(withTitle:tr("Завершить SampleGrab","Quit SampleGrab"),action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
         let file = section(tr("Файл","File"))

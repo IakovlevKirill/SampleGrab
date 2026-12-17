@@ -2,7 +2,11 @@ import Foundation
 import AVFoundation
 import CFNetwork
 
+#if TEST
 let ru = Locale.preferredLanguages.first?.hasPrefix("ru") == true
+#else
+let ru = (UserDefaults.standard.string(forKey:"language") ?? Locale.preferredLanguages.first ?? "en").hasPrefix("ru")
+#endif
 func tr(_ russian: String, _ english: String) -> String { ru ? russian : english }
 struct Failure: LocalizedError {
     let message: String

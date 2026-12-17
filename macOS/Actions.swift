@@ -13,7 +13,7 @@ extension Editor {
     }
     func refresh() {
         let idle = job == nil, ready = idle && wave.track != nil
-        for key in [paste,browse,proxy,recent,update] { key.isEnabled = idle }
+        for key in [paste,browse,proxy,recent,settings] { key.isEnabled = idle }
         for key in [minus,plus,fit,play,stop,loop,save,wav,mp3] { key.isEnabled = ready }
         url.isEnabled = idle
         start.isEnabled = ready
