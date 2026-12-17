@@ -44,7 +44,7 @@ class WinProxy {
     }
     public void AddOptions(List<string> args){
         if(!Enabled){args.Add("--proxy");args.Add("");return;}
-        if(Endpoint==null)throw new InvalidOperationException(Lang.T("Включите прокси в Windows или выберите прямое соединение."));
+        if(Endpoint==null)throw new InvalidOperationException(Lang.T("Настройте HTTP-прокси в Windows или выключите его в настройках SampleGrab."));
         args.Add("--proxy");args.Add(Endpoint.GetLeftPart(UriPartial.Authority));
         // Bind only for an explicitly local IPv4 proxy, never for a remote server.
         if(Endpoint.Host=="127.0.0.1"){

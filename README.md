@@ -4,15 +4,15 @@
 
 Cut a sample from a local recording, YouTube or TikTok video, or SoundCloud track. Loop it, adjust the cut, then drag the clip into the FL Studio Playlist or Sampler. SampleGrab runs in its own window on Windows 10/11 x64 and macOS 13 or later on Apple Silicon.
 
-## Download 1.5.1
+## Download 1.5.2
 
 | System | File | How to run |
 | --- | --- | --- |
-| Windows 10/11 x64 | [Setup EXE](https://github.com/IakovlevKirill/SampleGrab/releases/download/v1.5.1/SampleGrab-1.5.1-Windows-x64-Setup.exe) | Choose a language and optional proxy. Setup downloads the tools from GitHub |
-| Windows 10/11 x64 | [Portable ZIP](https://github.com/IakovlevKirill/SampleGrab/releases/download/v1.5.1/SampleGrab-1.5.1-Windows-x64.zip) | Extract the whole folder and run `SampleGrab.exe` alongside the `tools` folder |
-| macOS 13+, Apple Silicon (M1 or newer) | [App ZIP](https://github.com/IakovlevKirill/SampleGrab/releases/download/v1.5.1/SampleGrab-1.5.1-macOS-arm64.zip) | Unzip and move `SampleGrab.app` to Applications |
+| Windows 10/11 x64 | [Setup EXE](https://github.com/IakovlevKirill/SampleGrab/releases/download/v1.5.2/SampleGrab-1.5.2-Windows-x64-Setup.exe) | Choose a language and optional proxy. Setup downloads the tools from GitHub |
+| Windows 10/11 x64 | [Portable ZIP](https://github.com/IakovlevKirill/SampleGrab/releases/download/v1.5.2/SampleGrab-1.5.2-Windows-x64.zip) | Extract the whole folder and run `SampleGrab.exe` alongside the `tools` folder |
+| macOS 13+, Apple Silicon (M1 or newer) | [App ZIP](https://github.com/IakovlevKirill/SampleGrab/releases/download/v1.5.2/SampleGrab-1.5.2-macOS-arm64.zip) | Unzip and move `SampleGrab.app` to Applications |
 
-[SHA-256 checksums](https://github.com/IakovlevKirill/SampleGrab/releases/download/v1.5.1/SHA256SUMS.txt) · [Release notes](https://github.com/IakovlevKirill/SampleGrab/releases/tag/v1.5.1) · [Third-party tools](THIRD_PARTY.md)
+[SHA-256 checksums](https://github.com/IakovlevKirill/SampleGrab/releases/download/v1.5.2/SHA256SUMS.txt) · [Release notes](https://github.com/IakovlevKirill/SampleGrab/releases/tag/v1.5.2) · [Third-party tools](THIRD_PARTY.md)
 
 Both ZIPs include the demo and tools for offline use. Windows requires .NET Framework 4.8. The Windows build is unsigned. The Mac app is ad hoc signed without Apple notarization. macOS may block a downloaded copy. Intel Macs are unsupported.
 
@@ -60,7 +60,7 @@ Use the left sidebar to switch between **Editor**, **History** and **Settings**.
 
 ## Network and troubleshooting
 
-- The proxy option is off by default. Click the proxy label at the bottom right to change it. With permission, SampleGrab reads the manual system HTTP proxy for imports and updates. Use an HTTP endpoint without credentials. PAC scripts are unsupported. An unavailable proxy stops the request. System settings remain unchanged.
+- The proxy option is off by default. A VPN alone does not require this switch. If SampleGrab reports a missing proxy, switch it off in Settings to use a direct connection and try again. Click the proxy label at the bottom right to change it. With permission, SampleGrab reads the manual system HTTP proxy for imports and updates. Use an HTTP endpoint without credentials. PAC scripts are unsupported. An unavailable proxy stops the request. System settings remain unchanged.
 - Online import contacts the source platform. No account login, browser cookies or analytics are required. Use only material you are allowed to download and reuse. Sites can restrict access or change their formats.
 - Import downloads the track before trimming. Limits are two hours and 512 MB per download. Allow about 11 MB of temporary PCM storage per minute. For Windows error 10048, let the retries finish, then wait a minute if needed. Hover over the status for details.
 - If dragging fails, run both programs without elevation or drag the saved WAV from Finder or Explorer. If playback is silent, check mute and the default audio device.

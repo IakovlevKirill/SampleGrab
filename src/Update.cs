@@ -43,7 +43,7 @@ class Release {
         var request=(HttpWebRequest)WebRequest.Create(url);
         var proxy=WinProxy.Read();
         if(proxy.Enabled && (proxy.Endpoint==null || proxy.Endpoint.Scheme!="http"))
-            throw new InvalidOperationException(Lang.T("Включите прокси в Windows или выберите прямое соединение."));
+            throw new InvalidOperationException(Lang.T("Настройте HTTP-прокси в Windows или выключите его в настройках SampleGrab."));
         request.Proxy=proxy.Enabled?new WebProxy(proxy.Endpoint,false):null;
         request.UserAgent="SampleGrab/"+Current;
         request.Timeout=30000;

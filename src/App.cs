@@ -15,7 +15,7 @@ using System.Text.RegularExpressions;
 using Microsoft.Win32;
 
 [assembly:AssemblyTitle("SampleGrab")]
-[assembly:AssemblyVersion("1.5.1.0")]
+[assembly:AssemblyVersion("1.5.2.0")]
 partial class App {
     public Window Win;
     public Wave Wave=new Wave();
@@ -174,6 +174,7 @@ partial class App {
         return layer;
     }
     void ShowProxy(WinProxy proxy){
+        if(page=="Settings" && proxyHint!=null)proxyHint.Text=ProxyHint(proxy);
         Label("Network").Text=proxy.Label;
         Label("Network").Cursor=Cursors.Hand;
         Label("Network").ToolTip=Lang.T("Нажмите, чтобы изменить разрешение на прокси Windows.");
@@ -198,6 +199,7 @@ partial class App {
         string friendly=t;
         if(t.Contains("10048"))friendly=Lang.T("Windows 10048 · Нет свободного порта. Повторите через минуту.");
         else if(t.Contains("10061"))friendly=Lang.T("Соединение отклонено. Проверьте, запущен ли прокси.");
+        else if(t==Lang.T("Настройте HTTP-прокси в Windows или выключите его в настройках SampleGrab."))friendly=t;
         else if(Regex.IsMatch(t,"proxy|timed out|resolve|connection|network",RegexOptions.IgnoreCase))friendly=Lang.T("Ошибка подключения. Подробности при наведении.");
         else if(Regex.IsMatch(t,"403|401|sign in|bot|forbidden|private",RegexOptions.IgnoreCase))friendly=Lang.T("Сервис ограничил доступ. Попробуйте другую публичную ссылку или откройте файл.");
         else if(Regex.IsMatch(t,"404|unavailable",RegexOptions.IgnoreCase))friendly=Lang.T("Запись недоступна. Проверьте ссылку и доступ к ней в браузере.");

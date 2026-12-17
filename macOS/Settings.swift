@@ -106,10 +106,15 @@ final class Settings: NSView {
     let language = NSPopUpButton(), automatic = NSSwitch(), proxy = NSSwitch(), intro = NSSwitch()
     let update = Key()
     var changed: () -> Void = {}
+    var missingProxy = false { didSet { needsDisplay = true } }
+    var proxyHint: String {
+        if missingProxy { return tr("В macOS нет HTTP-прокси. Выключите переключатель для прямого подключения.","No HTTP proxy set in macOS. Turn this off to connect directly.") }
+        return tr("Если используете только VPN, оставьте этот переключатель выключенным.","For a manually configured proxy. A VPN alone doesn’t require this.")
+    }
     private let defaults: UserDefaults
     override var isFlipped: Bool { true }
     private let captions = [tr("Язык","Language"),tr("Показывать заставку","Show startup animation"),
-        tr("Использовать HTTP-прокси macOS","Use the macOS HTTP proxy"),
+        tr("HTTP-прокси для загрузок и обновлений","HTTP proxy for downloads and updates"),
         tr("Проверять обновления при запуске","Check for updates at startup"),tr("Версия","Version") + "   " + Release.installed]
     private let icons = ["globe","sparkles","network","arrow.triangle.2.circlepath","info.circle"]
     private let rows: [CGFloat] = [40,102,218,280,342]
@@ -154,9 +159,9 @@ final class Settings: NSView {
         for (i,y) in rows.enumerated() {
             if i != 0 && i != 2 { box(NSRect(x:left+54,y:y,width:w-72,height:1),gray(55)) }
             symbol(icons[i],in:NSRect(x:left+14,y:y,width:28,height:62),size:17,color:soft)
-            let hint = i == 0 ? tr("Язык изменится после перезапуска.","Language changes after restart.") : i == 4 ? "SampleGrab  ·  macOS" : ""
+            let hint = i == 0 ? tr("Язык изменится после перезапуска.","Language changes after restart.") : i == 2 ? proxyHint : i == 4 ? "SampleGrab  ·  macOS" : ""
             label(captions[i],NSRect(x:left+54,y:y+(hint.isEmpty ? 0 : -10),width:w-230,height:62),15,white,.semibold)
-            if !hint.isEmpty { label(hint,NSRect(x:left+54,y:y+10,width:w-230,height:62),12,soft) }
+            if !hint.isEmpty { label(hint,NSRect(x:left+54,y:y+10,width:w-(i == 2 ? 140 : 230),height:62),12,i == 2 && missingProxy ? white : soft) }
         }
     }
     @objc func save() {
@@ -194,9 +199,15 @@ extension Editor {
             let form = Settings()
             form.changed = { [weak self,weak form] in
                 guard let self,let form else { return }
+                let changedProxy = self.useProxy != (form.proxy.state == .on)
                 self.useProxy = form.proxy.state == .on
+                if changedProxy {
+                    self.previousStatus = nil
+                    self.notify(self.useProxy ? tr("Прокси включён.","Proxy enabled.") : tr("Прокси выключен. Повторите загрузку или проверку обновлений.","Proxy off. Retry the download or update check."))
+                }
                 if !Release.automatic() { self.startupCheck?.cancel(); self.startupCheck = nil }
                 self.refresh()
+                if form.missingProxy { self.notify(form.proxyHint,error:true) }
             }
             form.update.click = { [weak self] in self?.checkUpdate() }
             section = form

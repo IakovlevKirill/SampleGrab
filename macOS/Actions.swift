@@ -32,7 +32,9 @@ extension Editor {
         load.title = idle ? tr("Найти","Find") : tr("Отмена","Cancel")
         load.toolTip = load.title
         load.setAccessibilityLabel(load.title)
-        proxy.title = useProxy ? tr("Прокси · вкл.","Proxy · on") : tr("Прокси · выкл.","Proxy · off")
+        let missing = useProxy && (try? proxyURL()) == nil
+        proxy.title = missing ? tr("Прокси не задан","Proxy not set") : useProxy ? tr("Прокси · вкл.","Proxy · on") : tr("Прокси · выкл.","Proxy · off")
+        (section as? Settings)?.missingProxy = missing
         window?.invalidateCursorRects(for:wave)
         window?.invalidateCursorRects(for:handle)
         needsDisplay = true

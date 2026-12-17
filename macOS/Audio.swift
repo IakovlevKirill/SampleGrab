@@ -56,11 +56,13 @@ func sourceLink(_ input: String) throws -> URL {
 }
 
 func proxyURL() throws -> String {
-    guard let settings = CFNetworkCopySystemProxySettings()?.takeRetainedValue() as? [String:Any],
-          settings["HTTPEnable"] as? Int == 1, let host = settings["HTTPProxy"] as? String,
+    try proxyURL(settings:CFNetworkCopySystemProxySettings()?.takeRetainedValue() as? [String:Any])
+}
+func proxyURL(settings: [String:Any]?) throws -> String {
+    guard let settings, settings["HTTPEnable"] as? Int == 1, let host = settings["HTTPProxy"] as? String,
           host.range(of: #"^[a-zA-Z0-9.-]+$"#, options: .regularExpression) != nil,
           let port = settings["HTTPPort"] as? Int, (1...65535).contains(port) else {
-        throw Failure(tr("HTTP-прокси macOS недоступен.", "macOS HTTP proxy unavailable."))
+        throw Failure(tr("Настройте HTTP-прокси в macOS или выключите его в настройках SampleGrab.", "Set up an HTTP proxy in macOS or turn it off in SampleGrab settings."))
     }
     return "http://\(host):\(port)"
 }

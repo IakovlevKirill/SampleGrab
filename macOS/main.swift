@@ -7,6 +7,9 @@ final class App: NSObject, NSApplicationDelegate {
     var quitting = false
     weak var opening: Opening?
 
+    func applicationDidBecomeActive(_ notification: Notification) {
+        if editor.page == .settings { editor.refresh() }
+    }
     func applicationDidFinishLaunching(_ notification: Notification) {
         menu()
         window = NSWindow(contentRect:shell.bounds, styleMask:[.titled,.closable,.miniaturizable,.resizable,.fullSizeContentView],

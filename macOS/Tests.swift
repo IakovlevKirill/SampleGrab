@@ -69,7 +69,13 @@ extension App {
         try check(try release.package(after:"1.5.0") != nil)
         Release.suppress(false,in:defaults)
         try check(Release.automatic(in:defaults))
+        try check((try? proxyURL(settings:[:])) == nil)
+        try check((try? proxyURL(settings:["HTTPEnable":0,"HTTPProxy":"127.0.0.1","HTTPPort":8080])) == nil)
+        try check(try proxyURL(settings:["HTTPEnable":1,"HTTPProxy":"127.0.0.1","HTTPPort":8080]) == "http://127.0.0.1:8080")
         let settings = Settings(defaults:defaults)
+        let hint = settings.proxyHint
+        settings.missingProxy = true
+        try check(hint != settings.proxyHint && settings.proxyHint.contains("macOS"))
         try check(settings.automatic.state == .on)
         settings.automatic.state = .off
         settings.proxy.state = .on

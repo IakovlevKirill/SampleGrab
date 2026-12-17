@@ -7,6 +7,12 @@ using System.Windows.Media;
 
 partial class App {
     string page="Editor",editorStatus;
+    static string ProxyHint(WinProxy proxy){
+        return proxy.Enabled && (proxy.Endpoint==null || proxy.Endpoint.Scheme!="http") ?
+            Lang.T("В Windows нет HTTP-прокси. Выключите переключатель для прямого подключения.") :
+            Lang.T("Если используете только VPN, оставьте этот переключатель выключенным.");
+    }
+    TextBlock proxyHint;
     bool collapsed;
     Grid Page{get{return Get<Grid>("Page");}}
     void ConfigurePages(){
@@ -58,7 +64,11 @@ partial class App {
         row.Children.Add(new TextBlock{Text=icon,FontFamily=new FontFamily("Segoe MDL2 Assets"),FontSize=17,Width=36,VerticalAlignment=VerticalAlignment.Center});
         var labels=new StackPanel{VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(0,0,12,0)};
         labels.Children.Add(Caption(title));
-        if(hint!=null)labels.Children.Add(Caption(hint,true));
+        if(hint!=null){
+            var detail=Caption(hint,true);
+            if(action.Name=="ProxyToggle")proxyHint=detail;
+            labels.Children.Add(detail);
+        }
         row.Children.Add(labels);
         return row;
     }
@@ -87,13 +97,14 @@ partial class App {
             return box;
         };
         var intro=toggle("Показывать заставку",Options.Intro);
-        var proxy=toggle("Использовать HTTP-прокси Windows",Options.UseProxy);
+        var proxy=toggle("HTTP-прокси для загрузок и обновлений",Options.UseProxy);
+        proxy.Name="ProxyToggle";
         var automatic=toggle("Проверять обновления при запуске",Release.Automatic(suppressionFile));
         var update=new Button{Content=Lang.T("Обновить"),Height=32,Width=110,Style=(Style)Win.FindResource("Primary")};
         update.Click+=(s,e)=>CheckUpdate(null);
         Group(stack,"ИНТЕРФЕЙС",Row("\uE774",Lang.T("Язык"),Lang.T("Язык изменится после перезапуска."),lang),
             Row("\uE7F4",Lang.T("Показывать заставку"),null,intro));
-        Group(stack,"СЕТЬ И ОБНОВЛЕНИЯ",Row("\uE701",Lang.T("Использовать HTTP-прокси Windows"),null,proxy),
+        Group(stack,"СЕТЬ И ОБНОВЛЕНИЯ",Row("\uE701",Lang.T("HTTP-прокси для загрузок и обновлений"),ProxyHint(WinProxy.Read()),proxy),
             Row("\uE895",Lang.T("Проверять обновления при запуске"),null,automatic),
             Row("\uE946",Lang.T("Версия")+"  "+Release.Current,"SampleGrab  ·  Windows x64",update));
         Action save=()=>{
@@ -105,7 +116,7 @@ partial class App {
         };
         lang.SelectionChanged+=(s,e)=>save();
         intro.Click+=(s,e)=>save();
-        proxy.Click+=(s,e)=>save();
+        proxy.Click+=(s,e)=>{editorStatus=null;save();};
         automatic.Click+=(s,e)=>{
             try{Release.Suppress(suppressionFile,automatic.IsChecked!=true);}
             catch(Exception ex){Error(ex);SettingsPage();return;}
