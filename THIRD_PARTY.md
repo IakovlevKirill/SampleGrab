@@ -10,7 +10,7 @@ Setup downloads the following files from their publishers. Each file is verified
 | [deno-x86_64-pc-windows-msvc.zip](https://github.com/denoland/deno/releases/download/v2.9.9/deno-x86_64-pc-windows-msvc.zip) | [Deno 2.9.9](https://github.com/denoland/deno/tree/v2.9.9) · [MIT](https://github.com/denoland/deno/blob/v2.9.9/LICENSE.md) |
 | [ffmpeg-9.1-essentials_build.zip](https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-essentials_build.zip) | [Gyan Windows builds](https://github.com/GyanD/codexffmpeg/releases/tag/9.1) · [FFmpeg source](https://github.com/FFmpeg/FFmpeg/tree/n9.1) · [License information](https://ffmpeg.org/legal.html) |
 
-Setup is built with [Inno Setup](https://jrsoftware.org/isinfo.php). SampleGrab is an independent project. FL Studio, YouTube and SoundCloud are trademarks of their respective owners.
+Setup is built with [Inno Setup](https://jrsoftware.org/isinfo.php). SampleGrab is an independent project. FL Studio, YouTube, TikTok and SoundCloud are trademarks of their respective owners.
 
 ## Portable archives / Автономные архивы
 

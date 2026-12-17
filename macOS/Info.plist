@@ -7,8 +7,8 @@
  <key>CFBundleExecutable</key><string>SampleGrab</string>
  <key>CFBundlePackageType</key><string>APPL</string>
  <key>CFBundleIconFile</key><string>SampleGrab.icns</string>
- <key>CFBundleShortVersionString</key><string>1.4.0</string>
- <key>CFBundleVersion</key><string>140</string>
+ <key>CFBundleShortVersionString</key><string>1.5.0</string>
+ <key>CFBundleVersion</key><string>150</string>
  <key>LSMinimumSystemVersion</key><string>13.0</string>
  <key>CFBundleLocalizations</key><array><string>ru</string><string>en</string></array>
  <key>NSHighResolutionCapable</key><true/>

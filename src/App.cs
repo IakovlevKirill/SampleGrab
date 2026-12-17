@@ -15,7 +15,7 @@ using System.Text.RegularExpressions;
 using Microsoft.Win32;
 
 [assembly:AssemblyTitle("SampleGrab")]
-[assembly:AssemblyVersion("1.4.0.0")]
+[assembly:AssemblyVersion("1.5.0.0")]
 class App {
     public Window Win;
     public Wave Wave=new Wave();
