@@ -60,13 +60,12 @@ struct Release: Decodable {
         }
     }
 
-    func shouldOffer(in defaults: UserDefaults) -> Bool {
-        defaults.string(forKey:"offeredVersion") != tag_name
+    static func automatic(in defaults: UserDefaults = .standard) -> Bool {
+        !defaults.bool(forKey:"hideUpdatePrompts")
     }
-    func markOffered(in defaults: UserDefaults) {
-        defaults.set(tag_name,forKey:"offeredVersion")
+    static func suppress(_ value: Bool, in defaults: UserDefaults = .standard) {
+        defaults.set(value,forKey:"hideUpdatePrompts")
     }
-
     static func swap(_ staged: URL, _ installed: URL) -> Bool {
         renamex_np(staged.path,installed.path,UInt32(RENAME_SWAP)) == 0
     }
@@ -75,12 +74,13 @@ struct Release: Decodable {
 extension Editor {
     // A background lookup never takes over the editor's import/export job.
     func checkAtLaunch() {
+        guard Release.automatic() else { return }
         let probe = Job(), proxy = useProxy
         startupCheck = probe
         DispatchQueue.global(qos:.utility).async { [weak self] in
             guard let release = try? Release.latest(proxy:proxy,job:probe),
                   let asset = try? release.package(after:Release.installed),
-                  release.shouldOffer(in:.standard) else { return }
+                  Release.automatic() else { return }
             DispatchQueue.main.async { [weak self] in
                 self?.offerWhenIdle(release,asset,probe:probe)
             }
@@ -97,7 +97,7 @@ extension Editor {
             return
         }
         startupCheck = nil
-        if release.shouldOffer(in:.standard) { offerUpdate(release,asset) }
+        if Release.automatic() { offerUpdate(release,asset) }
     }
 
     func checkUpdate() {
@@ -110,7 +110,16 @@ extension Editor {
             guard let self, (NSApp.delegate as? App)?.quitting != true else { return }
             do {
                 guard let asset = try release.package(after:Release.installed) else {
-                    self.notify("SampleGrab \(Release.installed)  ·  " + tr("У вас последняя версия","Up to date"))
+                    let title = "SampleGrab \(Release.installed)  ·  " + tr("У вас последняя версия","Up to date")
+                    self.notify(title)
+                    if !Release.automatic() {
+                        let alert = NSAlert()
+                        alert.messageText = title
+                        alert.informativeText = tr("Включить проверку обновлений при запуске?","Check for updates at startup?")
+                        alert.addButton(withTitle:tr("Нет","No"))
+                        alert.addButton(withTitle:tr("Да","Yes"))
+                        if alert.runModal() == .alertSecondButtonReturn { Release.suppress(false) }
+                    }
                     return
                 }
                 self.offerUpdate(release,asset)
@@ -118,15 +127,23 @@ extension Editor {
         }
     }
 
-    private func offerUpdate(_ release: Release, _ asset: Release.Asset) {
-        let proxy = useProxy
+    func updateAlert(_ release: Release, _ asset: Release.Asset, suppressed: Bool) -> NSAlert {
         let alert = NSAlert()
         alert.messageText = "SampleGrab \(Release.installed) → \(release.version)"
         alert.informativeText = tr("Скачать обновление и перезапустить приложение? Текущее выделение не сохранится.","Download the update and restart? The current selection will be lost.")
         alert.addButton(withTitle:tr("Позже","Later"))
         alert.addButton(withTitle:tr("Обновить","Update") + " (\(asset.size/1000000) MB)")
-        release.markOffered(in:.standard)
-        guard alert.runModal() == .alertSecondButtonReturn else {
+        alert.showsSuppressionButton = true
+        alert.suppressionButton?.title = tr("Больше не показывать","Don’t show again")
+        alert.suppressionButton?.state = suppressed ? .on : .off
+        return alert
+    }
+    private func offerUpdate(_ release: Release, _ asset: Release.Asset) {
+        let proxy = useProxy
+        let alert = updateAlert(release,asset,suppressed:!Release.automatic())
+        let result = alert.runModal()
+        Release.suppress(alert.suppressionButton?.state == .on)
+        guard result == .alertSecondButtonReturn else {
             notify(tr("Обновление доступно по кнопке «Обновить».","Use Update when you’re ready."))
             return
         }

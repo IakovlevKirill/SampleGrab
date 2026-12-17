@@ -38,10 +38,13 @@ class CheckApp {
             var release=new Release{tag_name="v1.10.0",assets=new[]{asset}};
             string offered=Path.Combine(Path.GetTempPath(),Guid.NewGuid()+".txt");
             try{
-                Assert(release.ShouldOffer(offered));
-                release.MarkOffered(offered);
-                Assert(!release.ShouldOffer(offered) && release.Package("1.5.0",true)!=null);
-                Assert(new Release{tag_name="v1.11.0"}.ShouldOffer(offered));
+                Assert(Release.Automatic(offered));
+                Release.Suppress(offered,false);
+                Assert(Release.Automatic(offered));
+                Release.Suppress(offered,true);
+                Assert(!Release.Automatic(offered) && release.Package("1.5.0",true)!=null);
+                Release.Suppress(offered,false);
+                Assert(Release.Automatic(offered));
             }finally{File.Delete(offered);}
             var serializer=new System.Web.Script.Serialization.JavaScriptSerializer();
             var parsed=serializer.Deserialize<Release>(serializer.Serialize(release));

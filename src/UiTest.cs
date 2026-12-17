@@ -61,6 +61,12 @@ class UiTest {
                 throw new Exception("Localization failed");
             Render(app,"initial.png",(int)app.Win.Width,(int)app.Win.Height);
             CheckOpening(app);
+            var prompt=app.UpdateDialog("SampleGrab 1.5.0 → v1.6.0",Lang.T("Скачать и запустить установщик обновления?"),true);
+            var hide=(CheckBox)prompt.FindName("HideUpdates");
+            if(hide.IsChecked!=true || (string)hide.Content!=(Options.Russian?"Больше не показывать":"Don’t show again"))
+                throw new Exception("Update preference failed");
+            prompt.ContentRendered+=(s,e)=>{hide.IsChecked=false;prompt.DialogResult=false;};
+            if(prompt.ShowDialog()!=false || hide.IsChecked!=false)throw new Exception("Update dialog failed");
             var track=Audio.Open(Path.Combine(Audio.Tools,"Neon Loop.wav"),true,CancellationToken.None,Console.WriteLine);
             try{
                 if(track.Stats.Bpm!=120 || track.Stats.Rate!=44100 || track.Stats.Channels!=2)

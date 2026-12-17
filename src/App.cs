@@ -31,7 +31,7 @@ class App {
     readonly History history=new History(Path.Combine(Path.GetDirectoryName(volumeFile),"history.json"));
     DispatcherTimer clock=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(25)};
     readonly CancellationTokenSource startupCheck=new CancellationTokenSource();
-    static readonly string offeredFile=Path.Combine(Path.GetDirectoryName(volumeFile),"offered-version.txt");
+    static readonly string suppressionFile=Path.Combine(Path.GetDirectoryName(volumeFile),"hide-update-prompts.txt");
     CancellationTokenSource job;
     bool closed,loop=true,mp3,updating,exporting,dragging;
     int position,playStart;
@@ -223,16 +223,47 @@ class App {
     }
     bool Portable{get{return !File.Exists(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"unins000.exe"));}}
     async void CheckAtLaunch(Opening opening){
+        if(!Release.Automatic(suppressionFile))return;
         var token=startupCheck.Token;
         try{
             var release=await Task.Run(()=>Release.Latest(token));
-            if(release.Package(Release.Current,Portable)==null || !release.ShouldOffer(offeredFile))return;
+            if(release.Package(Release.Current,Portable)==null || !Release.Automatic(suppressionFile))return;
             while((opening!=null && opening.Parent!=null) || !Win.IsActive || job!=null || player!=null || Mouse.LeftButton==MouseButtonState.Pressed)
                 await Task.Delay(750,token);
-            if(!token.IsCancellationRequested && release.ShouldOffer(offeredFile))CheckUpdate(release);
+            if(!token.IsCancellationRequested && Release.Automatic(suppressionFile))CheckUpdate(release);
         }catch(Exception){
             // Offline startup stays silent. The manual check reports network errors.
         }
+    }
+    internal Window UpdateDialog(string title,string prompt,bool suppressed){
+
+        var panel=new StackPanel{Margin=new Thickness(22)};
+        var dialog=new Window{Title="SampleGrab",WindowStartupLocation=WindowStartupLocation.CenterOwner,
+            Width=440,SizeToContent=SizeToContent.Height,ResizeMode=ResizeMode.NoResize,ShowInTaskbar=false,
+            Background=Theme("Panel"),Foreground=Theme("Accent"),FontSize=14,Content=panel};
+        panel.Children.Add(new TextBlock{Text=title,FontSize=17,FontWeight=FontWeights.SemiBold});
+        panel.Children.Add(new TextBlock{Text=prompt,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,12,0,16)});
+        var hide=new CheckBox{Content=Lang.T("Больше не показывать"),Foreground=Theme("Accent"),IsChecked=suppressed};
+        panel.Children.Add(hide);
+        var buttons=new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Right,Margin=new Thickness(0,22,0,0)};
+        var later=new Button{Content=Lang.T("Позже"),IsCancel=true,Style=(Style)Win.FindResource(typeof(Button)),Height=34,Margin=new Thickness(0,0,8,0)};
+        var apply=new Button{Content=Lang.T("Обновить"),Style=(Style)Win.FindResource("Primary"),Height=34};
+        apply.Click+=(s,e)=>dialog.DialogResult=true;
+        buttons.Children.Add(later);
+        buttons.Children.Add(apply);
+        panel.Children.Add(buttons);
+        dialog.Loaded+=(s,e)=>later.Focus();
+        NameScope.SetNameScope(dialog,new NameScope());
+        dialog.RegisterName("HideUpdates",hide);
+        return dialog;
+    }
+    bool ConfirmUpdate(string title,string prompt){
+        var dialog=UpdateDialog(title,prompt,!Release.Automatic(suppressionFile));
+        dialog.Owner=Win;
+        var hide=(CheckBox)dialog.FindName("HideUpdates");
+        bool approved=dialog.ShowDialog()==true;
+        Release.Suppress(suppressionFile,hide.IsChecked==true);
+        return approved;
     }
     async void CheckUpdate(Release pending){
         if(job!=null)return;
@@ -248,13 +279,19 @@ class App {
             var release=pending??await Task.Run(()=>Release.Latest(token));
             token.ThrowIfCancellationRequested();
             var asset=release.Package(Release.Current,portable);
-            if(asset==null){Notify("SampleGrab "+Release.Current+"  ·  "+Lang.T("У вас последняя версия"));return;}
+            if(asset==null){
+                string current="SampleGrab "+Release.Current+"  ·  "+Lang.T("У вас последняя версия");
+                Notify(current);
+                if(!Release.Automatic(suppressionFile) && MessageBox.Show(Win,Lang.T("Включить проверку обновлений при запуске?"),current,
+                    MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)==MessageBoxResult.Yes)
+                    Release.Suppress(suppressionFile,false);
+                return;
+            }
             string prompt=portable?Lang.T("Скачать и запустить новую версию в соседней папке?"):Lang.T("Скачать и запустить установщик обновления?");
             prompt+="\n"+Lang.T("Редактор закроется. Текущее выделение не сохранится.");
             string title="SampleGrab "+Release.Current+" → "+release.tag_name+" ("+(asset.size/1000000)+" MB)";
-            release.MarkOffered(offeredFile);
-            if(MessageBox.Show(Win,prompt,title,MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes){
-                Notify(Lang.T("Отменено"));return;
+            if(!ConfirmUpdate(title,prompt)){
+                Notify(Lang.T("Обновление доступно по кнопке «Обновить»."));return;
             }
             ReportImport(Lang.T("Загружаем обновление…"));
             string file=await Task.Run(()=>release.Prepare(asset,portable,token));

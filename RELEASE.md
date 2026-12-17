@@ -13,7 +13,7 @@
 - Вставьте полную или короткую ссылку на публичное видео TikTok. Редактор извлечёт звук ролика вместе с голосом и эффектами.
 - «История» хранит на устройстве до 20 недавних ссылок и файлов. Выберите трек, чтобы открыть его снова, или очистите список.
 - Под названием появились оценка темпа в BPM, исходная частота дискретизации и число каналов. Если ритм определить не удалось, вместо темпа виден прочерк.
-- При запуске программа проверяет GitHub и один раз предлагает каждую новую версию. Повторить проверку можно кнопкой «Обновить». После подтверждения программа скачает подходящую сборку и сверит SHA-256. До версии 1.5.0 нужно обновиться вручную. Перед обновлением сохраните выделение.
+- При каждом запуске программа предлагает доступное обновление. Галочка «Больше не показывать» отключает автоматическую проверку. Повторить проверку можно кнопкой «Обновить». После подтверждения программа скачает подходящую сборку и сверит SHA-256. До версии 1.5.0 нужно обновиться вручную. Перед обновлением сохраните выделение.
 
 ## Проверки
 
@@ -23,6 +23,6 @@
 
 ## English
 
-Paste a public TikTok video link to extract the mix. Reopen up to 20 recent files and links from History. The editor shows estimated BPM, source sample rate and channels. SampleGrab checks GitHub at startup and prompts once per new version. Click Update to check again. The download is verified before installation. Download 1.5.0 manually once to get this button. Save your selection before updating.
+Paste a public TikTok video link to extract the mix. Reopen up to 20 recent files and links from History. The editor shows estimated BPM, source sample rate and channels. SampleGrab offers available updates at each launch. Choose Don’t show again to disable startup checks. Click Update to check again. The download is verified before installation. Download 1.5.0 manually once to get this button. Save your selection before updating.
 
 Windows builds are unsigned. The Apple Silicon app is ad hoc signed without notarization and may be blocked by macOS.

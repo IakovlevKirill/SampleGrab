@@ -56,11 +56,19 @@ extension App {
         let suite = "SampleGrab.Tests." + UUID().uuidString
         let defaults = UserDefaults(suiteName:suite)!
         defer { defaults.removePersistentDomain(forName:suite) }
-        try check(release.shouldOffer(in:defaults))
-        release.markOffered(in:defaults)
-        try check(!release.shouldOffer(in:UserDefaults(suiteName:suite)!))
-        try check(Release(tag_name:"v1.11.0",assets:[]).shouldOffer(in:defaults))
+        try check(Release.automatic(in:defaults))
+        Release.suppress(false,in:defaults)
+        try check(Release.automatic(in:UserDefaults(suiteName:suite)!))
+        let alert = editor.updateAlert(release,asset,suppressed:false)
+        try check(alert.suppressionButton?.state == .off && alert.showsSuppressionButton)
+        alert.suppressionButton?.state = .on
+        Release.suppress(alert.suppressionButton?.state == .on,in:defaults)
+        let manual = editor.updateAlert(release,asset,suppressed:!Release.automatic(in:defaults))
+        try check(manual.suppressionButton?.state == .on)
+        try check(!Release.automatic(in:UserDefaults(suiteName:suite)!))
         try check(try release.package(after:"1.5.0") != nil)
+        Release.suppress(false,in:defaults)
+        try check(Release.automatic(in:defaults))
         editor.history = History(defaults:defaults)
         for i in 1...23 { editor.history.remember(try sourceLink("vm.tiktok.com/ABC\(i)"),title:"Трек \(i)") }
         let recent = try sourceLink("vm.tiktok.com/ABC10")
